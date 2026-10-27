@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useSession } from "./lib/auth-client.js";
 import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
 import DashboardView from "./views/dashboardView.jsx";
@@ -9,16 +10,69 @@ import ProfileView from "./views/profileView.jsx";
 import LoginView from "./views/loginView.jsx";
 import SignupView from "./views/signupView.jsx";
 
+function ProtectedRoute({ children }) {
+  const { data: session, isPending } = useSession();
+
+  if (isPending) {
+    return (
+      <div className="min-h-screen w-full bg-canvas flex items-center justify-center text-text-muted text-sm">
+        <div className="animate-pulse">Loading Grobot...</div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
+
+function PublicOnlyRoute({ children }) {
+  const { data: session, isPending } = useSession();
+
+  if (isPending) {
+    return null;
+  }
+
+  if (session) {
+    return <Navigate to="/devices" replace />;
+  }
+
+  return children;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Full-screen Auth Pages (without dashboard navbars) */}
-        <Route path="/login" element={<LoginView />} />
-        <Route path="/signup" element={<SignupView />} />
+        {/* Full-screen Auth Pages (redirect to /devices if already logged in) */}
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <LoginView />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <PublicOnlyRoute>
+              <SignupView />
+            </PublicOnlyRoute>
+          }
+        />
 
-        {/* Protected Dashboard & App Pages (with RootLayout navbars) */}
-        <Route path="/" element={<RootLayout />}>
+        {/* Protected Dashboard & App Pages (redirect to /login if unauthenticated) */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <RootLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/devices" replace />} />
           <Route path="devices" element={<DevicesView />} />
           <Route path="dashboard" element={<DashboardView />} />

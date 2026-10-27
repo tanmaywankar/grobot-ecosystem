@@ -40,7 +40,7 @@ export default function LeftNavbar() {
           <NavLink to="/support" className={linkClasses}>
             <HelpCircle className="shrink-0" size={30} />
             <span className="whitespace-nowrap hidden group-hover:inline text-lg font-medium">
-              Support
+              About
             </span>
           </NavLink>
         </div>

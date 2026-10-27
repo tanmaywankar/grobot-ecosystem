@@ -1,8 +1,17 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bell, User, Sliders, HelpCircle, LogOut, ChevronRight } from "lucide-react";
+import { useSession, signOut } from "../lib/auth-client.js";
 import placeholder from "../assets/accountPlaceholder.png";
 
 export default function ProfileView() {
+  const navigate = useNavigate();
+  const { data: session } = useSession();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login");
+  };
+
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col gap-6 select-none pb-12 pt-2 md:pt-4">
       <h1 className="text-2xl md:text-3xl font-medium text-text-main tracking-tight">
@@ -12,16 +21,16 @@ export default function ProfileView() {
       {/* User Info Card */}
       <div className="bg-[#1F211F] rounded-3xl p-5 md:p-6 shadow-md flex items-center gap-4">
         <img
-          src={placeholder}
+          src={session?.user?.image || placeholder}
           alt="User Profile"
           className="size-16 rounded-full border-[3px] border-mint object-cover"
         />
         <div className="flex flex-col min-w-0">
           <h2 className="text-lg md:text-xl font-medium text-text-main truncate">
-            Grobot User
+            {session?.user?.name || "Grobot User"}
           </h2>
           <span className="text-sm font-light text-text-muted truncate">
-            user@grobot.io
+            {session?.user?.email || "user@grobot.io"}
           </span>
           <span className="text-xs font-light text-mint mt-0.5">
             Pro Plan • Active
@@ -116,6 +125,7 @@ export default function ProfileView() {
       {/* Sign Out Action */}
       <button
         type="button"
+        onClick={handleSignOut}
         className="w-full bg-[#1F211F] hover:bg-red-500/10 text-red-400 p-4 rounded-3xl font-medium text-base flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm active:scale-98"
       >
         <LogOut size={18} strokeWidth={1.75} />

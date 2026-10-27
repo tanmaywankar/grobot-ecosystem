@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ChevronDown, ArrowLeft, Bell } from "lucide-react";
+import { useSession, signOut } from "../lib/auth-client.js";
 import RobotSelector from "./dashboard/RobotSelector.jsx";
 import {
   INITIAL_DEVICES,
@@ -9,10 +10,17 @@ import {
 } from "../data/devices.js";
 
 export default function TopNavbar({ logoUrl, placeholder }) {
+  const { data: session } = useSession();
   const [activeMenu, setActiveMenu] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const handleSignOut = async () => {
+    closeMenu();
+    await signOut();
+    navigate("/login");
+  };
 
   const isDashboard = location.pathname.startsWith("/dashboard");
 
@@ -167,7 +175,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
             className="p-0.5 md:p-1 bg-card hover:bg-track rounded-full items-center flex flex-row cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none"
           >
             <img
-              src={placeholder}
+              src={session?.user?.image || placeholder}
               alt="userplaceholder"
               className="size-10 md:size-11 rounded-full border-[2.5px] md:border-4 border-mint object-cover"
             />
@@ -186,8 +194,12 @@ export default function TopNavbar({ logoUrl, placeholder }) {
                 onClick={closeMenu}
                 className="px-3 py-2 hover:bg-track rounded-xl transition-colors"
               >
-                <p className="text-sm font-medium text-text-main">My Account</p>
-                <p className="text-xs text-text-muted truncate">user@grobot.io</p>
+                <p className="text-sm font-medium text-text-main truncate">
+                  {session?.user?.name || "My Account"}
+                </p>
+                <p className="text-xs text-text-muted truncate">
+                  {session?.user?.email || "user@grobot.io"}
+                </p>
               </Link>
 
               <div className="h-0.5 bg-track rounded-full my-1" />
@@ -222,7 +234,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
 
               <button
                 type="button"
-                onClick={closeMenu}
+                onClick={handleSignOut}
                 className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-track rounded-xl transition-colors cursor-pointer"
               >
                 Sign Out
