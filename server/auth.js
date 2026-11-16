@@ -18,6 +18,9 @@ export const auth = betterAuth({
       trustedProviders: ["google", "github"],
     },
   },
+  onAPIError: {
+    errorURL: (process.env.FRONTEND_URL || "http://localhost:5173") + "/404",
+  },
   databaseHooks: {
     user: {
       create: {

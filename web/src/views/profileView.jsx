@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, User, Sliders, HelpCircle, LogOut, ChevronRight } from "lucide-react";
+import { User, Sliders, LogOut, ChevronRight } from "lucide-react";
 import { useSession, signOut } from "../lib/auth-client.js";
 import placeholder from "../assets/accountPlaceholder.png";
 
@@ -8,8 +8,19 @@ export default function ProfileView() {
   const { data: session } = useSession();
 
   const handleSignOut = async () => {
-    await signOut();
-    navigate("/login");
+    try {
+      await signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            navigate("/login");
+          },
+        },
+      });
+    } catch {
+      // fallback
+    } finally {
+      navigate("/login");
+    }
   };
 
   return (
@@ -40,27 +51,6 @@ export default function ProfileView() {
 
       {/* Account Settings List */}
       <div className="bg-[#1F211F] rounded-3xl p-2 shadow-md flex flex-col divide-y divide-[#2A2E2A]">
-        {/* Notifications (Primary Item on Android) */}
-        <Link
-          to="/notifications"
-          className="flex items-center justify-between p-4 hover:bg-[#272B27] rounded-2xl transition-colors cursor-pointer group"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="size-10 rounded-2xl bg-[#292D29] flex items-center justify-center text-mint group-hover:scale-105 transition-transform">
-              <Bell size={20} strokeWidth={1.75} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-medium text-text-main">
-                Notifications
-              </span>
-              <span className="text-xs font-light text-text-muted">
-                Device alerts & telemetry warnings
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-text-muted group-hover:text-text-main transition-colors" />
-        </Link>
-
         {/* Profile Details */}
         <div className="flex items-center justify-between p-4 hover:bg-[#272B27] rounded-2xl transition-colors cursor-pointer group">
           <div className="flex items-center gap-3.5">
@@ -94,27 +84,6 @@ export default function ProfileView() {
               </span>
               <span className="text-xs font-light text-text-muted">
                 Units, refresh rates & dark theme
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-text-muted group-hover:text-text-main transition-colors" />
-        </Link>
-
-        {/* Support */}
-        <Link
-          to="/support"
-          className="flex items-center justify-between p-4 hover:bg-[#272B27] rounded-2xl transition-colors cursor-pointer group"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="size-10 rounded-2xl bg-[#292D29] flex items-center justify-center text-text-muted group-hover:text-text-main group-hover:scale-105 transition-all">
-              <HelpCircle size={20} strokeWidth={1.75} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-medium text-text-main">
-                Help & Support
-              </span>
-              <span className="text-xs font-light text-text-muted">
-                Troubleshooting, FAQs & documentation
               </span>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Bot, Settings, HelpCircle } from "lucide-react";
+import { LayoutDashboard, Bot, Settings } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 export default function LeftNavbar() {
@@ -34,13 +34,6 @@ export default function LeftNavbar() {
             <Settings className="shrink-0" size={30} />
             <span className="whitespace-nowrap hidden group-hover:inline text-lg font-medium">
               Settings
-            </span>
-          </NavLink>
-
-          <NavLink to="/support" className={linkClasses}>
-            <HelpCircle className="shrink-0" size={30} />
-            <span className="whitespace-nowrap hidden group-hover:inline text-lg font-medium">
-              About
             </span>
           </NavLink>
         </div>

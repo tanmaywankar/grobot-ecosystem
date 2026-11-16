@@ -194,6 +194,13 @@ app.use(cors({
   credentials: true,
 }));
 
+// Intercept Better Auth's default error page and redirect to frontend 404/error view
+app.get("/api/auth/error", (req, res) => {
+  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+  const errorQuery = req.query.error ? `?error=${encodeURIComponent(req.query.error)}` : "";
+  res.redirect(`${frontendUrl}/404${errorQuery}`);
+});
+
 // Mount Better Auth handler (must be mounted before express.json body parser)
 app.all("/api/auth/*splat", toNodeHandler(auth));
 

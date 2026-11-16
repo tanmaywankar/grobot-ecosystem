@@ -4,11 +4,10 @@ import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
 import DashboardView from "./views/dashboardView.jsx";
 import SettingsView from "./views/settingsView.jsx";
-import SupportView from "./views/supportView.jsx";
-import NotificationsView from "./views/notificationsView.jsx";
 import ProfileView from "./views/profileView.jsx";
 import LoginView from "./views/loginView.jsx";
 import SignupView from "./views/signupView.jsx";
+import NotFoundView from "./views/notFoundView.jsx";
 
 function ProtectedRoute({ children }) {
   const { data: session, isPending } = useSession();
@@ -77,10 +76,11 @@ export default function App() {
           <Route path="devices" element={<DevicesView />} />
           <Route path="dashboard" element={<DashboardView />} />
           <Route path="settings" element={<SettingsView />} />
-          <Route path="support" element={<SupportView />} />
-          <Route path="notifications" element={<NotificationsView />} />
           <Route path="profile" element={<ProfileView />} />
         </Route>
+
+        {/* 404 & Auth Error Fallback Route */}
+        <Route path="*" element={<NotFoundView />} />
       </Routes>
     </BrowserRouter>
   );

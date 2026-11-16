@@ -74,10 +74,10 @@ export default function RobotSelector({
                     onSelectDevice(device.id);
                     setIsOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-left transition-colors cursor-pointer select-none ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-left transition-all duration-150 active:scale-[0.98] hover:scale-[1.01] cursor-pointer select-none ${
                     isSelected
                       ? "bg-[#2F332F] text-text-main shadow-xs"
-                      : "hover:bg-[#2A2E2A] text-text-muted hover:text-text-main"
+                      : "hover:bg-[#2A2E2A] text-text-muted hover:text-text-main hover:opacity-95"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">

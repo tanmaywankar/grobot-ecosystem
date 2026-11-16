@@ -22,7 +22,7 @@ export default function DeviceCard({
       onClick={onClick}
       onKeyDown={handleKeyDown}
       aria-label={`${name}, status: ${status}, mood: ${mood}`}
-      className={`relative w-full max-w-95 aspect-17/11 rounded-3xl px-6 pt-4 pb-0 flex flex-col justify-between overflow-hidden shadow-xl cursor-pointer transition-all duration-300 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint ${
+      className={`relative w-full max-w-95 aspect-17/11 rounded-3xl px-6 pt-4 pb-0 flex flex-col justify-between overflow-hidden shadow-xl cursor-pointer transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:opacity-95 active:opacity-90 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint ${
         !isOnline ? "grayscale border border-slate-800" : "border border-mist-800"
       }`}
     >

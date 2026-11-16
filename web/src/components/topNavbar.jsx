@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { ChevronDown, ArrowLeft, Bell } from "lucide-react";
+import { ChevronDown, ArrowLeft } from "lucide-react";
 import { useSession, signOut } from "../lib/auth-client.js";
 import RobotSelector from "./dashboard/RobotSelector.jsx";
 import {
@@ -18,8 +18,19 @@ export default function TopNavbar({ logoUrl, placeholder }) {
 
   const handleSignOut = async () => {
     closeMenu();
-    await signOut();
-    navigate("/login");
+    try {
+      await signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            navigate("/login");
+          },
+        },
+      });
+    } catch {
+      // fallback in case of network or redirect issues
+    } finally {
+      navigate("/login");
+    }
   };
 
   const isDashboard = location.pathname.startsWith("/dashboard");
@@ -40,10 +51,6 @@ export default function TopNavbar({ logoUrl, placeholder }) {
   };
 
   const closeMenu = () => setActiveMenu(null);
-
-  const handleNotificationsClick = () => {
-    toggleMenu("notifications");
-  };
 
   const handleProfileClick = () => {
     if (window.innerWidth < 768) {
@@ -125,47 +132,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
       )}
 
       {/* Right Controls */}
-      <div className="mr-0 md:mr-5 flex flex-row items-center gap-3 md:gap-5 shrink-0 z-10">
-        
-        {/* Notifications (Desktop & Tablet only - hidden on mobile) */}
-        <div className="relative hidden md:block">
-          <button
-            type="button"
-            onClick={handleNotificationsClick}
-            aria-label="Notifications"
-            className="size-11.5 md:size-14 flex items-center justify-center hover:bg-track bg-card rounded-full cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none"
-          >
-            <Bell className="size-6 md:size-7 stroke-[2.25] md:stroke-[1.5]" strokeWidth={1.5} />
-          </button>
-
-          {activeMenu === "notifications" && (
-            <div className="hidden md:flex absolute right-0 top-15 md:top-16 w-72 md:w-80 max-w-[calc(100vw-2rem)] bg-card rounded-2xl p-4 shadow-2xl z-50 flex-col gap-3 border border-placeholder/20">
-              <div className="flex items-center justify-between pb-2">
-                <Link
-                  to="/notifications"
-                  onClick={closeMenu}
-                  className="text-sm font-medium text-text-main hover:text-mint transition-colors"
-                >
-                  Notifications
-                </Link>
-                <span className="text-xs text-text-muted hover:text-text-main cursor-pointer">
-                  Mark all as read
-                </span>
-              </div>
-              <div className="py-6 text-center text-xs text-text-muted bg-track rounded-xl">
-                No new notifications
-              </div>
-              <Link
-                to="/notifications"
-                onClick={closeMenu}
-                className="text-center text-xs text-mint hover:underline pt-1"
-              >
-                View all notifications
-              </Link>
-            </div>
-          )}
-        </div>
-
+      <div className="mr-0 md:mr-5 flex flex-row items-center gap-3 md:gap-5 shrink-0 z-50">
         {/* User Profile */}
         <div className="relative">
           <button
@@ -188,11 +155,11 @@ export default function TopNavbar({ logoUrl, placeholder }) {
           </button>
 
           {activeMenu === "profile" && (
-            <div className="hidden md:flex absolute right-0 top-15 md:top-16 w-56 md:w-64 bg-card rounded-2xl p-3 shadow-2xl z-50 flex-col gap-1 border border-placeholder/20">
+            <div className="hidden md:flex absolute right-0 top-15 md:top-16 w-56 md:w-64 bg-card rounded-2xl p-3 shadow-2xl z-50 flex-col gap-1 border border-placeholder/20 pointer-events-auto">
               <Link
                 to="/profile"
                 onClick={closeMenu}
-                className="px-3 py-2 hover:bg-track rounded-xl transition-colors"
+                className="px-3 py-2 hover:bg-track rounded-xl transition-colors cursor-pointer"
               >
                 <p className="text-sm font-medium text-text-main truncate">
                   {session?.user?.name || "My Account"}
@@ -203,17 +170,6 @@ export default function TopNavbar({ logoUrl, placeholder }) {
               </Link>
 
               <div className="h-0.5 bg-track rounded-full my-1" />
-
-              <Link
-                to="/notifications"
-                onClick={closeMenu}
-                className="w-full flex items-center justify-between px-3 py-2 text-sm text-text-muted hover:text-text-main hover:bg-track rounded-xl transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Bell size={16} strokeWidth={1.75} />
-                  <span>Notifications</span>
-                </div>
-              </Link>
 
               <Link
                 to="/profile"
@@ -235,7 +191,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-track rounded-xl transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-track rounded-xl transition-colors cursor-pointer active:opacity-75"
               >
                 Sign Out
               </button>
