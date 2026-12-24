@@ -1,19 +1,21 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import DeviceCard from "../components/deviceCard.jsx";
+import AddDeviceModal from "../components/AddDeviceModal.jsx";
+import { EditDeviceModal, DeleteDeviceModal } from "../components/DeviceActionModals.jsx";
 import { useDevices, setStoredActiveDeviceId } from "../lib/devices.js";
 
 export default function DevicesView() {
   const navigate = useNavigate();
-  const { devices, isLoading } = useDevices();
+  const { devices, isLoading, refreshDevices } = useDevices();
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingDevice, setEditingDevice] = useState(null);
+  const [deletingDevice, setDeletingDevice] = useState(null);
 
   const handleDeviceClick = (device) => {
     setStoredActiveDeviceId(device.id);
     navigate(`/dashboard?id=${device.id}`);
-  };
-
-  const handleAddDevice = () => {
-    console.log("Add device clicked");
   };
 
   return (
@@ -32,15 +34,18 @@ export default function DevicesView() {
             <DeviceCard
               key={device.id}
               name={device.name}
-              mood={device.mood}
+              plantType={device.plantType}
               status={device.status}
+              apiKey={device.apiKey}
               onClick={() => handleDeviceClick(device)}
+              onEdit={() => setEditingDevice(device)}
+              onDelete={() => setDeletingDevice(device)}
             />
           ))}
 
           <button
             type="button"
-            onClick={handleAddDevice}
+            onClick={() => setIsAddOpen(true)}
             aria-label="Add new device"
             className="w-full max-w-[380px] aspect-[17/11] rounded-3xl border-2 border-dashed border-placeholder hover:border-text-main text-placeholder hover:text-text-main flex flex-col items-center justify-center gap-3 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:opacity-95 active:opacity-90 cursor-pointer hover:bg-card/30 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
           >
@@ -53,6 +58,26 @@ export default function DevicesView() {
           </button>
         </div>
       )}
+
+      <AddDeviceModal
+        isOpen={isAddOpen}
+        onClose={() => setIsAddOpen(false)}
+        onDeviceSaved={refreshDevices}
+      />
+
+      <EditDeviceModal
+        key={editingDevice?.id || "edit-none"}
+        device={editingDevice}
+        onClose={() => setEditingDevice(null)}
+        onSaved={refreshDevices}
+      />
+
+      <DeleteDeviceModal
+        key={deletingDevice?.id || "delete-none"}
+        device={deletingDevice}
+        onClose={() => setDeletingDevice(null)}
+        onDeleted={refreshDevices}
+      />
     </div>
   );
 }

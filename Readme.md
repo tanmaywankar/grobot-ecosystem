@@ -84,9 +84,9 @@ grobot-ecosystem/
 - [x] **Backend Auth & DB:** Better Auth (Email, Google, GitHub), Prisma + Neon PostgreSQL, user-scoped `/ws/dashboard` WebSockets, automated `npm test` suite
 - [x] **Frontend Auth & Shell:** Responsive Login/Signup UI, protected routes, profile & sign-out flow, custom 404 fallback
 - [x] **Live Devices Connection:** Removed mock data and connected `/devices`, `/dashboard`, and `TopNavbar` to `/api/v1/devices`
+- [x] **Add / Pair / Delete Robot UI:** 2-step Add Robot modal (`apiKey` reveal + copy), card menu (`Copy API Key`, `Edit`), and 10s safety-timer Delete confirmation
 
 ### Remaining Before Public Beta
-- [ ] **Add / Pair / Delete Robot UI:** Modal to register a robot, copy its `apiKey`, and rename/delete devices
 - [ ] **Live Dashboard Telemetry:** Connect `dashboardView` to `/api/v1/telemetry/:deviceId` + live `/ws/dashboard` WebSocket updates
 - [ ] **Telemetry DB Downsampling:** Throttle Postgres writes (keep 5s live WS stream, persist DB snapshots every few minutes)
 - [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and clean up `"Forgot password?"` link for Beta
