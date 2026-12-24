@@ -30,8 +30,8 @@ Grobot is a **work-in-progress**, fully open source, interactive plant monitorin
 ```
 grobot-ecosystem/
 ├── firmware/          # ESP32 embedded OS — eye animations, sensors, Wi-Fi, WebSockets
-├── server/            # Node.js backend — REST API, WebSocket bridge, database
-└── web/               # Frontend dashboard — (work in progress, nothing runnable yet)
+├── server/            # Node.js backend — Express 5 REST API, Better Auth, WebSockets, Prisma
+└── web/               # React 19 + Tailwind v4 frontend — Auth, Devices, Live Dashboard
 ```
 
 ---
@@ -56,22 +56,42 @@ grobot-ecosystem/
 - **Adafruit BME280** + **Adafruit Unified Sensor** — environmental sensor drivers
 
 ### Server (`/server`)
-- Express REST API with JWT auth (signup, login, protected routes)
-- Device registration and API key management
-- Native WebSocket server — dual path routing (`/ws/robot` for ESP32, `/ws/dashboard` for browser)
+- Express 5 REST API with **Better Auth** (Email/Password, Google & GitHub OAuth, session cookies)
+- Device registration, API key management, and remote command dispatch
+- Native WebSocket server — dual path routing (`/ws/robot` for ESP32, user-scoped `/ws/dashboard` for browser)
 - Live telemetry ingestion from Grobot into an in-memory buffer, auto-flushed to PostgreSQL (Neon)
-- Real-time broadcast of sensor data and device status to connected dashboards
+- Automated smoke & integration test suite (`npm test`)
 - Prisma ORM with PostgreSQL (tested with [Neon](https://neon.tech))
 
 **To run the server you need:**
 - **Node.js** v18 or later
 - **npm** (comes with Node)
 - A **PostgreSQL database** — Neon (serverless Postgres) is recommended and free to start
-- All npm dependencies (installed via `npm install`) — key ones: Express, Prisma, ws, bcryptjs, jsonwebtoken, zod, dotenv
+- All npm dependencies (installed via `npm install`) — key ones: Express, Better Auth, Prisma, ws, zod, dotenv
 
 ### Frontend (`/web`)
-- Vite + React scaffold is in place
-- No functional UI yet — coming soon
+- **React 19 + Vite + Tailwind CSS v4** responsive web app (desktop, tablet, mobile)
+- Better Auth login/signup UI (Email/Password + Google & GitHub OAuth) + protected routes + custom 404 page
+- Live device list connected to `/api/v1/devices`
+- Dashboard UI with radial gauges, progress bars, area charts, and offline state
+
+---
+
+## Public Beta (v1) Roadmap
+
+### Completed
+- [x] **ESP32 Firmware Core:** Dual-core FreeRTOS, procedural eye animations (`Grobot_Animations`), touch patting, sensors, Wi-Fi captive portal, WebSocket streaming
+- [x] **Backend Auth & DB:** Better Auth (Email, Google, GitHub), Prisma + Neon PostgreSQL, user-scoped `/ws/dashboard` WebSockets, automated `npm test` suite
+- [x] **Frontend Auth & Shell:** Responsive Login/Signup UI, protected routes, profile & sign-out flow, custom 404 fallback
+- [x] **Live Devices Connection:** Removed mock data and connected `/devices`, `/dashboard`, and `TopNavbar` to `/api/v1/devices`
+
+### Remaining Before Public Beta
+- [ ] **Add / Pair / Delete Robot UI:** Modal to register a robot, copy its `apiKey`, and rename/delete devices
+- [ ] **Live Dashboard Telemetry:** Connect `dashboardView` to `/api/v1/telemetry/:deviceId` + live `/ws/dashboard` WebSocket updates
+- [ ] **Telemetry DB Downsampling:** Throttle Postgres writes (keep 5s live WS stream, persist DB snapshots every few minutes)
+- [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and clean up `"Forgot password?"` link for Beta
+- [ ] **Firmware Captive Portal:** Allow entering `apiKey` & server URL in `WiFiPortal` without editing code
+- [ ] **Production Deployment:** Host `server/` on Render, `web/` on Cloudflare Pages, restrict CORS, and publish Google/GitHub OAuth apps
 
 ---
 

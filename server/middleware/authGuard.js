@@ -1,29 +1,32 @@
-import jwt  from "jsonwebtoken";
+import { fromNodeHeaders } from "better-auth/node";
+import { auth } from "../auth.js";
 
-export function authGuard(req, res, next){
-const authHeader = req.headers["authorization"];
-
-if(!authHeader || !authHeader.startsWith("Bearer ")){
-    return res.status(401).json({
-        success: false,
-        error: "Access denied, no token provided or invali format",
+export async function authGuard(req, res, next) {
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
     });
-}
 
-const token = authHeader.split(" ")[1];
+    if (!session || !session.user) {
+      return res.status(401).json({
+        success: false,
+        error: "Unauthorized: valid session required",
+      });
+    }
 
-try{
-   const decode = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decode;
+    req.user = {
+      userId: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+    };
+    req.session = session.session;
 
     next();
-} 
-catch (err){
+  } catch (err) {
+    console.error("[AuthGuard Error]:", err.message);
     return res.status(401).json({
-        success: false,
-        error: "invalid or expired token",
+      success: false,
+      error: "Unauthorized: session verification failed",
     });
-}
-
+  }
 }

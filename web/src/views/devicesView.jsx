@@ -1,13 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import DeviceCard from "../components/deviceCard.jsx";
-import { INITIAL_DEVICES, setActiveDeviceId } from "../data/devices.js";
+import { useDevices, setStoredActiveDeviceId } from "../lib/devices.js";
 
 export default function DevicesView() {
   const navigate = useNavigate();
+  const { devices, isLoading } = useDevices();
 
   const handleDeviceClick = (device) => {
-    setActiveDeviceId(device.id);
+    setStoredActiveDeviceId(device.id);
     navigate(`/dashboard?id=${device.id}`);
   };
 
@@ -21,31 +22,37 @@ export default function DevicesView() {
         My Devices
       </h1>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6 items-start justify-items-center">
-        {INITIAL_DEVICES.map((device) => (
-          <DeviceCard
-            key={device.id}
-            name={device.name}
-            mood={device.mood}
-            status={device.status}
-            onClick={() => handleDeviceClick(device)}
-          />
-        ))}
+      {isLoading ? (
+        <div className="w-full min-h-[60vh] flex items-center justify-center text-text-muted text-xl md:text-2xl font-medium text-center">
+          <span className="animate-pulse">Loading your devices...</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6 items-start justify-items-center">
+          {devices.map((device) => (
+            <DeviceCard
+              key={device.id}
+              name={device.name}
+              mood={device.mood}
+              status={device.status}
+              onClick={() => handleDeviceClick(device)}
+            />
+          ))}
 
-        <button
-          type="button"
-          onClick={handleAddDevice}
-          aria-label="Add new device"
-          className="w-full max-w-[380px] aspect-[17/11] rounded-3xl border-2 border-dashed border-placeholder hover:border-text-main text-placeholder hover:text-text-main flex flex-col items-center justify-center gap-3 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:opacity-95 active:opacity-90 cursor-pointer hover:bg-card/30 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
-        >
-          <div className="size-16 rounded-full border-2 border-dashed border-placeholder group-hover:border-text-main group-focus-visible:border-mint flex items-center justify-center transition-colors">
-            <Plus size={32} />
-          </div>
-          <span className="text-sm font-medium text-text-muted group-hover:text-text-main transition-colors">
-            Add Device
-          </span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleAddDevice}
+            aria-label="Add new device"
+            className="w-full max-w-[380px] aspect-[17/11] rounded-3xl border-2 border-dashed border-placeholder hover:border-text-main text-placeholder hover:text-text-main flex flex-col items-center justify-center gap-3 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:opacity-95 active:opacity-90 cursor-pointer hover:bg-card/30 group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
+          >
+            <div className="size-16 rounded-full border-2 border-dashed border-placeholder group-hover:border-text-main group-focus-visible:border-mint flex items-center justify-center transition-colors">
+              <Plus size={32} />
+            </div>
+            <span className="text-sm font-medium text-text-muted group-hover:text-text-main transition-colors">
+              Add Device
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

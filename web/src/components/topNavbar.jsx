@@ -4,13 +4,14 @@ import { ChevronDown, ArrowLeft } from "lucide-react";
 import { useSession, signOut } from "../lib/auth-client.js";
 import RobotSelector from "./dashboard/RobotSelector.jsx";
 import {
-  INITIAL_DEVICES,
-  getActiveDeviceId,
-  setActiveDeviceId,
-} from "../data/devices.js";
+  useDevices,
+  getStoredActiveDeviceId,
+  setStoredActiveDeviceId,
+} from "../lib/devices.js";
 
 export default function TopNavbar({ logoUrl, placeholder }) {
   const { data: session } = useSession();
+  const { devices } = useDevices();
   const [activeMenu, setActiveMenu] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,12 +38,12 @@ export default function TopNavbar({ logoUrl, placeholder }) {
 
   const urlId = searchParams.get("id");
   const selectedDeviceId =
-    urlId && INITIAL_DEVICES.some((d) => d.id === urlId)
+    urlId && devices.some((d) => d.id === urlId)
       ? urlId
-      : getActiveDeviceId();
+      : getStoredActiveDeviceId(devices);
 
   const handleSelectDevice = (newId) => {
-    setActiveDeviceId(newId);
+    setStoredActiveDeviceId(newId);
     setSearchParams({ id: newId });
   };
 
@@ -121,10 +122,10 @@ export default function TopNavbar({ logoUrl, placeholder }) {
       </div>
 
       {/* Robot Selector in Top Heading when on /dashboard */}
-      {isDashboard && (
+      {isDashboard && devices.length > 0 && (
         <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center z-30">
           <RobotSelector
-            devices={INITIAL_DEVICES}
+            devices={devices}
             selectedDeviceId={selectedDeviceId}
             onSelectDevice={handleSelectDevice}
           />

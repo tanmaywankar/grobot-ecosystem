@@ -109,7 +109,7 @@ router.post("/", async (req, res) => {
 });
 
 // 2. Manual flush route for testing
-router.post("/flush", async (req, res) => {
+router.post("/flush", authGuard, async (req, res) => {
   await sendBufferToDB();
   return res.status(200).json({
     success: true,

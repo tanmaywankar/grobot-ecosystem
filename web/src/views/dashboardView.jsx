@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
-  INITIAL_DEVICES,
-  getActiveDeviceId,
-  setActiveDeviceId,
-} from "../data/devices.js";
+  useDevices,
+  getStoredActiveDeviceId,
+  setStoredActiveDeviceId,
+} from "../lib/devices.js";
 import RadialGaugeCard from "../components/dashboard/RadialGaugeCard.jsx";
 import ProgressBarCard from "../components/dashboard/ProgressBarCard.jsx";
 import AreaChartCard from "../components/dashboard/AreaChartCard.jsx";
@@ -12,36 +12,63 @@ import OverallConditionCard from "../components/dashboard/OverallConditionCard.j
 import OfflineDeviceView from "../components/dashboard/OfflineDeviceView.jsx";
 
 export default function DashboardView() {
+  const { devices, isLoading } = useDevices();
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewingCachedDeviceId, setViewingCachedDeviceId] = useState(null);
 
   // 1. Resolve selected device from URL or localStorage fallback
   const urlId = searchParams.get("id");
   const selectedId =
-    urlId && INITIAL_DEVICES.some((d) => d.id === urlId)
+    urlId && devices.some((d) => d.id === urlId)
       ? urlId
-      : getActiveDeviceId();
+      : getStoredActiveDeviceId(devices);
 
   const currentDevice =
-    INITIAL_DEVICES.find((d) => d.id === selectedId) || INITIAL_DEVICES[0];
+    devices.find((d) => d.id === selectedId) || devices[0];
+
+  // 2. Keep URL in sync if user landed on /dashboard without ?id=
+  useEffect(() => {
+    if (!selectedId) return;
+    if (!urlId) {
+      setSearchParams({ id: selectedId }, { replace: true });
+    } else {
+      setStoredActiveDeviceId(urlId);
+    }
+  }, [urlId, selectedId, setSearchParams]);
+
+  if (isLoading) {
+    return (
+      <div className="w-full min-h-[60vh] flex items-center justify-center text-text-muted text-xl md:text-2xl font-medium text-center">
+        <span className="animate-pulse">Loading dashboard...</span>
+      </div>
+    );
+  }
+
+  if (!currentDevice) {
+    return (
+      <div className="w-full min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center select-none">
+        <p className="text-xl font-medium text-text-main">No devices connected yet</p>
+        <p className="text-sm font-light text-text-muted">
+          Add your first Grobot on the Devices page to view its live data.
+        </p>
+        <Link
+          to="/devices"
+          className="mt-2 px-6 py-2.5 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 transition-all"
+        >
+          Go to Devices
+        </Link>
+      </div>
+    );
+  }
 
   const telemetry = currentDevice.telemetry;
   const isOffline = currentDevice.status === "offline";
   const showCachedForOffline = viewingCachedDeviceId === currentDevice.id;
 
-  // 2. Keep URL in sync if user landed on /dashboard without ?id=
-  useEffect(() => {
-    if (!urlId) {
-      setSearchParams({ id: selectedId }, { replace: true });
-    } else {
-      setActiveDeviceId(urlId);
-    }
-  }, [urlId, selectedId, setSearchParams]);
-
   // Switch to first online device
   const handleSwitchToOnline = () => {
-    const firstOnline = INITIAL_DEVICES.find((d) => d.status === "online") || INITIAL_DEVICES[0];
-    setActiveDeviceId(firstOnline.id);
+    const firstOnline = devices.find((d) => d.status === "online") || devices[0];
+    setStoredActiveDeviceId(firstOnline.id);
     setSearchParams({ id: firstOnline.id });
   };
 

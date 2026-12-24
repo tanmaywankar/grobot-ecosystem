@@ -1,9 +1,8 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
-import { toNodeHandler } from "better-auth/node";
+import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth.js";
-import authRoutes from "./routes/auth.js";
 import deviceRoutes from "./routes/device.js";
 import telemetryRouter, { sendBufferToDB, telemetryBuffer } from "./routes/telemetry.js";
 import http from "http";
@@ -24,30 +23,48 @@ const dashboardClients = new Set(); // set of active browser sockets so that the
 app.set("robotClients", robotClients);
 
 // Route incoming WebSocket connections by URL path
-server.on("upgrade", (request, socket, head) => {
+server.on("upgrade", async (request, socket, head) => {
   const { pathname } = new URL(request.url, `http://${request.headers.host}`);
-//check if the current communication is with robo or with dashboard
+  //check if the current communication is with robo or with dashboard
   if (pathname === "/ws/robot") {
     robotWss.handleUpgrade(request, socket, head, (ws) => {
       // if its from robo then use the robo server to emit connection request
       robotWss.emit("connection", ws, request);
     });
   } else if (pathname === "/ws/dashboard") {
-    // else if its from dashboard then use the dashboard server to emit connection request
-    dashboardWss.handleUpgrade(request, socket, head, (ws) => {
-      dashboardWss.emit("connection", ws, request);
-    });
+    // Authenticate dashboard WebSocket using Better Auth session cookie
+    try {
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(request.headers),
+      });
+
+      if (!session || !session.user) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+
+      dashboardWss.handleUpgrade(request, socket, head, (ws) => {
+        ws.userId = session.user.id;
+        dashboardWss.emit("connection", ws, request);
+      });
+    } catch (err) {
+      console.error("[WS Dashboard Auth Error]:", err.message);
+      socket.write("HTTP/1.1 500 Internal Server Error\r\n\r\n");
+      socket.destroy();
+    }
   } else {
     //if its from neither then just exit
     socket.destroy();
   }
 });
 
-// Broadcast helper for web browsers
-function broadcastToDashboard(payload) {
+// Broadcast helper for web browsers (scoped strictly to the device owner's userId)
+function broadcastToDashboard(payload, ownerUserId) {
+  if (!ownerUserId) return;
   const message = JSON.stringify(payload);
   for (const client of dashboardClients) {
-    if (client.readyState === 1) { // 1 = OPEN
+    if (client.readyState === 1 && client.userId === ownerUserId) {
       client.send(message);
     }
   }
@@ -73,6 +90,7 @@ robotWss.on("connection", async (ws, req) => {
     }
 
     ws.deviceId = device.id;
+    ws.userId = device.userId;
     ws.lastSeen = Date.now();
 
     // If there is an existing socket for this device, clean up the old zombie connection
@@ -96,7 +114,7 @@ robotWss.on("connection", async (ws, req) => {
       event: "device:status",
       deviceId: device.id,
       status: "ONLINE",
-    });
+    }, device.userId);
 
     console.log(`[WS Robot] Online: ${device.name} (${device.id})`);
 
@@ -124,7 +142,7 @@ robotWss.on("connection", async (ws, req) => {
           broadcastToDashboard({
             event: "telemetry:new",
             data: newReading,
-          });
+          }, device.userId);
 
           // Log real-time metrics once every ~60 seconds to avoid spamming the log
           const now = Date.now();
@@ -163,7 +181,7 @@ robotWss.on("connection", async (ws, req) => {
           event: "device:status",
           deviceId: device.id,
           status: "OFFLINE",
-        });
+        }, device.userId);
       } catch (err) {
         console.error("[WS Disconnect Error]:", err.message);
       }
@@ -206,7 +224,6 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
 
-app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/devices", deviceRoutes);
 app.use("/api/v1/telemetry", telemetryRouter);
 

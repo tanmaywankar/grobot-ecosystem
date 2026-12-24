@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useSession } from "./lib/auth-client.js";
+import { DevicesProvider } from "./context/DevicesContext.jsx";
 import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
 import DashboardView from "./views/dashboardView.jsx";
@@ -14,7 +15,7 @@ function ProtectedRoute({ children }) {
 
   if (isPending) {
     return (
-      <div className="min-h-screen w-full bg-canvas flex items-center justify-center text-text-muted text-sm">
+      <div className="min-h-screen w-full bg-canvas flex items-center justify-center text-text-muted text-xl md:text-2xl font-medium px-4 text-center">
         <div className="animate-pulse">Loading Grobot...</div>
       </div>
     );
@@ -68,7 +69,9 @@ export default function App() {
           path="/"
           element={
             <ProtectedRoute>
-              <RootLayout />
+              <DevicesProvider>
+                <RootLayout />
+              </DevicesProvider>
             </ProtectedRoute>
           }
         >
