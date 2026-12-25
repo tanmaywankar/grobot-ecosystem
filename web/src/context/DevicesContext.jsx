@@ -3,6 +3,7 @@ import { useSession } from "../lib/auth-client.js";
 import { DevicesContext } from "../lib/devices.js";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const WS_BASE = API_BASE.replace(/^http/, "ws");
 
 function deriveBasicMood(device, telemetry) {
   if ((device.status || "").toUpperCase() !== "ONLINE") {
@@ -43,6 +44,7 @@ function normalizeDevice(device) {
 export function DevicesProvider({ children }) {
   const { data: session } = useSession();
   const [devices, setDevices] = useState([]);
+  const [liveTelemetryByDevice, setLiveTelemetryByDevice] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -98,11 +100,85 @@ export function DevicesProvider({ children }) {
     };
   }, [fetchDevicesList]);
 
+  // Live /ws/dashboard WebSocket listener for real-time status & telemetry
+  useEffect(() => {
+    if (!session?.user) return;
+
+    let ws = null;
+    let reconnectTimer = null;
+    let unmounted = false;
+
+    function connect() {
+      if (unmounted) return;
+      ws = new WebSocket(`${WS_BASE}/ws/dashboard`);
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+
+          if (msg.event === "device:status" && msg.deviceId) {
+            const nextStatus = (msg.status || "OFFLINE").toLowerCase();
+            setDevices((prev) =>
+              prev.map((d) =>
+                d.id === msg.deviceId
+                  ? {
+                      ...d,
+                      status: nextStatus,
+                      mood: deriveBasicMood({ ...d, status: nextStatus }, d.telemetry),
+                    }
+                  : d
+              )
+            );
+          }
+
+          if (msg.event === "telemetry:new" && msg.data?.deviceId) {
+            const reading = msg.data;
+            setLiveTelemetryByDevice((prev) => ({
+              ...prev,
+              [reading.deviceId]: reading,
+            }));
+            setDevices((prev) =>
+              prev.map((d) =>
+                d.id === reading.deviceId
+                  ? {
+                      ...d,
+                      status: "online",
+                      mood: deriveBasicMood({ ...d, status: "ONLINE" }, reading),
+                    }
+                  : d
+              )
+            );
+          }
+        } catch {
+          // Ignore malformed WS frames
+        }
+      };
+
+      ws.onclose = () => {
+        if (!unmounted) {
+          reconnectTimer = setTimeout(connect, 3000);
+        }
+      };
+    }
+
+    connect();
+
+    return () => {
+      unmounted = true;
+      clearTimeout(reconnectTimer);
+      if (ws) {
+        ws.onclose = null;
+        ws.close();
+      }
+    };
+  }, [session?.user]);
+
   return (
     <DevicesContext.Provider
       value={{
         devices,
         setDevices,
+        liveTelemetryByDevice,
         isLoading,
         error,
         refreshDevices,

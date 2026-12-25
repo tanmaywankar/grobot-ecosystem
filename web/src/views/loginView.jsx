@@ -191,7 +191,7 @@ export default function LoginView() {
                 </div>
               </div>
 
-              {/* Remember Me & Forgot Password Row */}
+              {/* Remember Me Row */}
               <div className="flex items-center justify-between mt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
@@ -204,13 +204,6 @@ export default function LoginView() {
                     Remember me
                   </span>
                 </label>
-
-                <Link
-                  to="/forgot-password"
-                  className="text-xs sm:text-sm font-medium text-text-main hover:text-mint transition-colors"
-                >
-                  Forgot password?
-                </Link>
               </div>
 
               {/* Sign in Button */}

@@ -85,9 +85,9 @@ grobot-ecosystem/
 - [x] **Frontend Auth & Shell:** Responsive Login/Signup UI, protected routes, profile & sign-out flow, custom 404 fallback
 - [x] **Live Devices Connection:** Removed mock data and connected `/devices`, `/dashboard`, and `TopNavbar` to `/api/v1/devices`
 - [x] **Add / Pair / Delete Robot UI:** 2-step Add Robot modal (`apiKey` reveal + copy), card menu (`Copy API Key`, `Edit`), and 10s safety-timer Delete confirmation
+- [x] **Live Dashboard Telemetry:** Connected `dashboardView` to `/api/v1/telemetry/:deviceId` (`1D`/`1W`/`1M` aggregation) + live `/ws/dashboard` WebSocket updates
 
 ### Remaining Before Public Beta
-- [ ] **Live Dashboard Telemetry:** Connect `dashboardView` to `/api/v1/telemetry/:deviceId` + live `/ws/dashboard` WebSocket updates
 - [ ] **Telemetry DB Downsampling:** Throttle Postgres writes (keep 5s live WS stream, persist DB snapshots every few minutes)
 - [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and clean up `"Forgot password?"` link for Beta
 - [ ] **Firmware Captive Portal:** Allow entering `apiKey` & server URL in `WiFiPortal` without editing code

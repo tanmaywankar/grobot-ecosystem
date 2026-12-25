@@ -15,11 +15,11 @@ import OfflineDeviceView from "../components/dashboard/OfflineDeviceView.jsx";
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export default function DashboardView() {
-  const { devices, isLoading } = useDevices();
+  const { devices, liveTelemetryByDevice, isLoading } = useDevices();
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewingCachedDeviceId, setViewingCachedDeviceId] = useState(null);
   const [chartRange, setChartRange] = useState("1w");
-  const [historyTelemetry, setHistoryTelemetry] = useState(null);
+  const [historyData, setHistoryData] = useState({ logs: [], latest: null });
 
   // 1. Resolve selected device from URL or localStorage fallback
   const urlId = searchParams.get("id");
@@ -42,23 +42,21 @@ export default function DashboardView() {
   }, [urlId, selectedId, setSearchParams]);
 
   // 3. Fetch aggregated telemetry history + latest reading for the selected device
+  const currentDeviceId = currentDevice?.id;
   useEffect(() => {
-    if (!currentDevice?.id) return;
+    if (!currentDeviceId) return;
     let active = true;
 
-    fetch(`${API_BASE}/api/v1/telemetry/${currentDevice.id}?range=${chartRange}`, {
+    fetch(`${API_BASE}/api/v1/telemetry/${currentDeviceId}?range=${chartRange}`, {
       credentials: "include",
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (!active || !body?.success) return;
-        const formatted = buildDashboardTelemetry(
-          body.data,
-          currentDevice,
-          chartRange,
-          body.latest
-        );
-        setHistoryTelemetry(formatted);
+        setHistoryData({
+          logs: body.data || [],
+          latest: body.latest || null,
+        });
       })
       .catch((err) => {
         if (active) console.error("[Dashboard] Telemetry history error:", err);
@@ -67,7 +65,7 @@ export default function DashboardView() {
     return () => {
       active = false;
     };
-  }, [currentDevice, chartRange]);
+  }, [currentDeviceId, chartRange]);
 
   if (isLoading) {
     return (
@@ -94,7 +92,14 @@ export default function DashboardView() {
     );
   }
 
-  const telemetry = historyTelemetry || currentDevice.telemetry;
+  const liveReading = liveTelemetryByDevice?.[currentDevice.id] || null;
+  const telemetry =
+    buildDashboardTelemetry(
+      historyData.logs,
+      currentDevice,
+      chartRange,
+      liveReading || historyData.latest
+    ) || currentDevice.telemetry;
   const isOffline = currentDevice.status === "offline";
   const showCachedForOffline = viewingCachedDeviceId === currentDevice.id;
 
