@@ -9,6 +9,7 @@ import ProfileView from "./views/profileView.jsx";
 import LoginView from "./views/loginView.jsx";
 import SignupView from "./views/signupView.jsx";
 import NotFoundView from "./views/notFoundView.jsx";
+import PrivacyView from "./views/privacyView.jsx";
 
 function ProtectedRoute({ children }) {
   const { data: session, isPending } = useSession();
@@ -81,6 +82,9 @@ export default function App() {
           <Route path="settings" element={<SettingsView />} />
           <Route path="profile" element={<ProfileView />} />
         </Route>
+
+        {/* Public Legal / Info Pages */}
+        <Route path="/privacy" element={<PrivacyView />} />
 
         {/* 404 & Auth Error Fallback Route */}
         <Route path="*" element={<NotFoundView />} />
