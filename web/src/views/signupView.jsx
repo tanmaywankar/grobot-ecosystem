@@ -2,7 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authClient } from "../lib/auth-client.js";
+import ServerOfflineModal from "../components/ServerOfflineModal.jsx";
 import grobotImage from "../assets/GrobotLoginImage.webp";
+
+function isNetworkFailure(errOrError) {
+  if (!errOrError) return false;
+  if (errOrError instanceof TypeError) return true;
+  const msg = (errOrError.message || "").toLowerCase();
+  return !errOrError.status && (msg.includes("fetch") || msg.includes("network") || msg.includes("connect"));
+}
 
 export default function SignupView() {
   const navigate = useNavigate();
@@ -12,40 +20,82 @@ export default function SignupView() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isServerOffline, setIsServerOffline] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setErrorMessage("");
 
-    const { error } = await authClient.signUp.email({
-      email,
-      password,
-      name,
-    });
+    try {
+      const { error } = await authClient.signUp.email({
+        email,
+        password,
+        name,
+      });
 
-    if (error) {
-      setErrorMessage(error.message || "Failed to create account. Please try again.");
+      if (error) {
+        if (isNetworkFailure(error)) {
+          setIsServerOffline(true);
+        } else {
+          setErrorMessage(error.message || "Failed to create account. Please try again.");
+        }
+        setIsLoading(false);
+      } else {
+        navigate("/devices");
+      }
+    } catch (err) {
       setIsLoading(false);
-    } else {
-      navigate("/devices");
+      if (isNetworkFailure(err)) {
+        setIsServerOffline(true);
+      } else {
+        setErrorMessage(err?.message || "Something went wrong. Please try again.");
+      }
     }
   };
 
   const handleGitHubSignup = async () => {
     setIsLoading(true);
-    await authClient.signIn.social({
-      provider: "github",
-      callbackURL: `${window.location.origin}/devices`,
-    });
+    setErrorMessage("");
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "github",
+        callbackURL: `${window.location.origin}/devices`,
+      });
+      if (error) {
+        setIsLoading(false);
+        if (isNetworkFailure(error)) {
+          setIsServerOffline(true);
+        } else {
+          setErrorMessage(error.message || "GitHub sign-up failed.");
+        }
+      }
+    } catch {
+      setIsLoading(false);
+      setIsServerOffline(true);
+    }
   };
 
   const handleGoogleSignup = async () => {
     setIsLoading(true);
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/devices`,
-    });
+    setErrorMessage("");
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/devices`,
+      });
+      if (error) {
+        setIsLoading(false);
+        if (isNetworkFailure(error)) {
+          setIsServerOffline(true);
+        } else {
+          setErrorMessage(error.message || "Google sign-up failed.");
+        }
+      }
+    } catch {
+      setIsLoading(false);
+      setIsServerOffline(true);
+    }
   };
 
   return (
@@ -217,6 +267,11 @@ export default function SignupView() {
         </div>
 
       </div>
+
+      <ServerOfflineModal
+        isOpen={isServerOffline}
+        onClose={() => setIsServerOffline(false)}
+      />
     </div>
   );
 }

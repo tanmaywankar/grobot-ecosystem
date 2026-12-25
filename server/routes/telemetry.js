@@ -117,13 +117,24 @@ router.post("/flush", authGuard, async (req, res) => {
   });
 });
 
+function downsampleBuckets(rows, maxPoints) {
+  if (rows.length <= maxPoints) return rows;
+  const step = (rows.length - 1) / (maxPoints - 1);
+  const sampled = [];
+  for (let i = 0; i < maxPoints; i++) {
+    sampled.push(rows[Math.round(i * step)]);
+  }
+  return sampled;
+}
+
 router.get("/:deviceId", authGuard, async (req, res) => {
   const { deviceId } = req.params;
+  const range = typeof req.query.range === "string" ? req.query.range.toLowerCase() : "";
   const limit = parseInt(req.query.limit) || 50;
 
   try {
     const device = await prisma.device.findFirst({
-      where:{
+      where: {
         id: deviceId,
         userId: req.user.userId,
       },
@@ -136,19 +147,89 @@ router.get("/:deviceId", authGuard, async (req, res) => {
       });
     }
 
-    const logs = await prisma.telemetryLog.findMany({
-      where: {deviceId},
-      orderBy: {createdAt: "desc"},
-      take: Math.min(limit, 100),
+    if (range === "1d" || range === "1w" || range === "1m") {
+      const latest = await prisma.telemetryLog.findFirst({
+        where: { deviceId },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (!latest) {
+        return res.status(200).json({
+          success: true,
+          deviceName: device.name,
+          range,
+          latest: null,
+          count: 0,
+          data: [],
         });
-    
+      }
+
+      const endAnchor = new Date(latest.createdAt);
+      const lookbackMs =
+        range === "1d"
+          ? 24 * 60 * 60 * 1000
+          : range === "1w"
+            ? 7 * 24 * 60 * 60 * 1000
+            : 30 * 24 * 60 * 60 * 1000;
+      const startDate = new Date(endAnchor.getTime() - lookbackMs);
+      const truncUnit = range === "1d" ? "hour" : "day";
+      const maxPoints = range === "1w" ? 7 : range === "1m" ? 12 : 10;
+
+      const grouped =
+        truncUnit === "hour"
+          ? await prisma.$queryRaw`
+              SELECT DATE_TRUNC('hour', "createdAt") AS bucket,
+                     AVG("temperature") AS temperature,
+                     AVG("humidity") AS humidity,
+                     AVG("light") AS light,
+                     AVG("soilMoisture") AS "soilMoisture"
+              FROM "TelemetryLog"
+              WHERE "deviceId" = ${deviceId} AND "createdAt" >= ${startDate}
+              GROUP BY bucket
+              ORDER BY bucket ASC
+            `
+          : await prisma.$queryRaw`
+              SELECT DATE_TRUNC('day', "createdAt") AS bucket,
+                     AVG("temperature") AS temperature,
+                     AVG("humidity") AS humidity,
+                     AVG("light") AS light,
+                     AVG("soilMoisture") AS "soilMoisture"
+              FROM "TelemetryLog"
+              WHERE "deviceId" = ${deviceId} AND "createdAt" >= ${startDate}
+              GROUP BY bucket
+              ORDER BY bucket ASC
+            `;
+
+      const normalized = downsampleBuckets(grouped, maxPoints).map((row) => ({
+        createdAt: new Date(row.bucket).toISOString(),
+        temperature: Number(row.temperature),
+        humidity: Number(row.humidity),
+        light: Number(row.light),
+        soilMoisture: Number(row.soilMoisture),
+      }));
+
+      return res.status(200).json({
+        success: true,
+        deviceName: device.name,
+        range,
+        latest,
+        count: normalized.length,
+        data: normalized,
+      });
+    }
+
+    const logs = await prisma.telemetryLog.findMany({
+      where: { deviceId },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(limit, 100),
+    });
+
     return res.status(200).json({
       success: true,
       deviceName: device.name,
       count: logs.length,
       data: logs,
     });
-
   } catch (err) {
     console.error("Fetch telemetry history error:", err);
     return res.status(500).json({

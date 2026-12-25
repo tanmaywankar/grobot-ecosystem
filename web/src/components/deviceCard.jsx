@@ -80,7 +80,7 @@ export default function DeviceCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0" ref={menuRef}>
+        <div className="flex items-center gap-1 shrink-0 -mr-2.5" ref={menuRef}>
           <span
             className={`px-3 py-1 my-1 rounded-full text-xs font-light tracking-wide transition-colors ${
               isOnline
@@ -99,7 +99,7 @@ export default function DeviceCard({
                 e.stopPropagation();
                 setMenuOpen((prev) => !prev);
               }}
-              className="size-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-main hover:bg-track transition-colors cursor-pointer"
+              className="size-7 rounded-full flex items-center justify-center text-text-muted hover:text-text-main hover:bg-track transition-colors cursor-pointer"
             >
               <MoreVertical size={17} />
             </button>

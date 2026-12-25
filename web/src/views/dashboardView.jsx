@@ -5,16 +5,21 @@ import {
   getStoredActiveDeviceId,
   setStoredActiveDeviceId,
 } from "../lib/devices.js";
+import { buildDashboardTelemetry } from "../lib/telemetry.js";
 import RadialGaugeCard from "../components/dashboard/RadialGaugeCard.jsx";
 import ProgressBarCard from "../components/dashboard/ProgressBarCard.jsx";
 import AreaChartCard from "../components/dashboard/AreaChartCard.jsx";
 import OverallConditionCard from "../components/dashboard/OverallConditionCard.jsx";
 import OfflineDeviceView from "../components/dashboard/OfflineDeviceView.jsx";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
 export default function DashboardView() {
   const { devices, isLoading } = useDevices();
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewingCachedDeviceId, setViewingCachedDeviceId] = useState(null);
+  const [chartRange, setChartRange] = useState("1w");
+  const [historyTelemetry, setHistoryTelemetry] = useState(null);
 
   // 1. Resolve selected device from URL or localStorage fallback
   const urlId = searchParams.get("id");
@@ -35,6 +40,34 @@ export default function DashboardView() {
       setStoredActiveDeviceId(urlId);
     }
   }, [urlId, selectedId, setSearchParams]);
+
+  // 3. Fetch aggregated telemetry history + latest reading for the selected device
+  useEffect(() => {
+    if (!currentDevice?.id) return;
+    let active = true;
+
+    fetch(`${API_BASE}/api/v1/telemetry/${currentDevice.id}?range=${chartRange}`, {
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!active || !body?.success) return;
+        const formatted = buildDashboardTelemetry(
+          body.data,
+          currentDevice,
+          chartRange,
+          body.latest
+        );
+        setHistoryTelemetry(formatted);
+      })
+      .catch((err) => {
+        if (active) console.error("[Dashboard] Telemetry history error:", err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentDevice, chartRange]);
 
   if (isLoading) {
     return (
@@ -61,7 +94,7 @@ export default function DashboardView() {
     );
   }
 
-  const telemetry = currentDevice.telemetry;
+  const telemetry = historyTelemetry || currentDevice.telemetry;
   const isOffline = currentDevice.status === "offline";
   const showCachedForOffline = viewingCachedDeviceId === currentDevice.id;
 
@@ -141,6 +174,8 @@ export default function DashboardView() {
                 title="Temperature Chart"
                 data={telemetry.chartData}
                 unit="°C"
+                range={chartRange}
+                onRangeChange={setChartRange}
               />
 
               <OverallConditionCard

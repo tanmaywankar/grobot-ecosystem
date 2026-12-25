@@ -21,7 +21,7 @@
 ```text
 grobot-ecosystem/
 ├── DESIGN.md              # This handoff & architecture spec
-├── Readme.md              # Public GitHub overview
+├── Readme.md              # Public GitHub overview & Public Beta checklist
 ├── firmware/
 │   ├── Grobot_OS/         # ESP32 FreeRTOS dual-core firmware (Arduino / C++)
 │   └── libraries/         # Vendored libs (Grobot_Animations, TFT_eSPI, WiFiManager, WebSockets, etc.)
@@ -29,18 +29,19 @@ grobot-ecosystem/
 │   ├── auth.js            # Better Auth config (Prisma adapter, Google/GitHub OAuth, hooks)
 │   ├── db.js              # PrismaClient + @prisma/adapter-pg + explicit .env path loading
 │   ├── server.js          # Express 5 app, Better Auth mount, WebSocket servers (/ws/robot, /ws/dashboard)
-│   ├── middleware/        # Legacy authGuard.js (to be migrated to Better Auth)
-│   ├── routes/            # auth.js (legacy), device.js, telemetry.js
+│   ├── middleware/        # authGuard.js (Better Auth session verification)
+│   ├── routes/            # device.js, telemetry.js
+│   ├── test/              # api.test.js (Node built-in smoke & integration tests)
 │   └── prisma/
 │       └── schema.prisma  # User, Session, Account, Verification, Device, TelemetryLog
 └── web/
     ├── src/
     │   ├── App.jsx        # React Router v7 + ProtectedRoute / PublicOnlyRoute + 404 fallback
     │   ├── index.css      # Tailwind v4 @theme design tokens + top-loading-bar CSS
-    │   ├── lib/           # auth-client.js (Better Auth React client)
-    │   ├── data/          # devices.js (MOCK data — to be replaced by live API/WS)
+    │   ├── context/       # DevicesContext.jsx (shared live device state)
+    │   ├── lib/           # auth-client.js, devices.js
     │   ├── layouts/       # rootLayout.jsx (TopNavbar + LeftNavbar + BottomNavbar)
-    │   ├── components/    # topNavbar, leftNavbar, bottomNavbar, deviceCard, dashboard/*
+    │   ├── components/    # topNavbar, leftNavbar, bottomNavbar, deviceCard, AddDeviceModal, DeviceActionModals, dashboard/*
     │   └── views/         # devicesView, dashboardView, settingsView, profileView, loginView, signupView, notFoundView
 ```
 
@@ -71,6 +72,9 @@ grobot-ecosystem/
 
 ### Frontend (`web/`) Rules & Design System
 * **Scope Discipline:** Only modify files directly relevant to the user's request. Do not refactor or alter unrelated components/views.
+* **Solid Material Design Style (No Glassmorphism):**
+  * Use solid surfaces (`bg-card`, `bg-[#242724]`, `bg-[#3A1E1E]`), **not** frosted glass (`backdrop-blur-*`) or translucent washes (`bg-track/60`).
+  * No thin outer card/modal outlines; use solid elevation + shadows. Where inputs or pill buttons have outlines, use chonky `border-2` (`border-placeholder` / `border-mint`).
 * **Design Tokens ([`web/src/index.css`](file:///d:/Work/grobot-ecosystem/web/src/index.css)):**
   * Canvas background: `#181A19` (`bg-canvas`)
   * Card background: `#1F211F` (`bg-card`)
@@ -80,7 +84,7 @@ grobot-ecosystem/
   * Primary text: `#DEFFF2` (`text-text-main`)
   * Muted text: `#879B93` (`text-text-muted`)
   * Font: `"Poppins", sans-serif` (weights `font-medium` 500 and `font-light` 300)
-* **Auth UI Layout:**
+* **Auth & App Layout:**
   * Desktop-only left hero panel (`hidden lg:flex`, hidden on mobile and tablets `< 1024px`).
   * Max container width capped at `max-w-[1180px]` on wide displays.
   * Notifications and Support/About pages were intentionally removed — **do not re-add them** unless explicitly asked.
@@ -93,64 +97,59 @@ grobot-ecosystem/
 
 ---
 
-## 4. Current Progress Audit (What Works vs. What's Mock/Unbuilt)
+## 4. Current Progress Audit (What Works vs. What's Remaining)
 
 ### ✅ Completed & Verified
 1. **Database & Auth Backend (`server/`):**
-   * Better Auth (`better-auth@^1.4.22`) integrated with Prisma + Neon PostgreSQL.
+   * Better Auth (`better-auth@^1.7.12`) integrated with Prisma + Neon PostgreSQL.
    * Email/Password sign-up & sign-in, Google OAuth, and GitHub OAuth working.
    * `databaseHooks.user.create.before` sets `emailVerified: true` and `accountLinking.trustedProviders: ["google", "github"]` prevents `account_not_linked` errors.
    * `/api/auth/error` intercepted and redirected to `${FRONTEND_URL}/404`.
+   * [`server/middleware/authGuard.js`](file:///d:/Work/grobot-ecosystem/server/middleware/authGuard.js) migrated to Better Auth session verification (`auth.api.getSession`), legacy `server/routes/auth.js` removed, and `POST /api/v1/telemetry/flush` protected.
+   * `/ws/dashboard` WebSocket upgrades authenticated via Better Auth cookie, and `broadcastToDashboard` scoped strictly by `device.userId`.
+   * Automated 10-test smoke & integration suite added in [`server/test/api.test.js`](file:///d:/Work/grobot-ecosystem/server/test/api.test.js) (`npm test`).
 2. **Auth & Navigation Frontend (`web/`):**
    * `web/src/lib/auth-client.js` configured (`createAuthClient` pointing to `VITE_API_URL || http://localhost:8080`).
    * `loginView.jsx` & `signupView.jsx` wired to Better Auth (email/password + Google/GitHub + top `.top-loading-bar` animation + error alerts).
-   * `ProtectedRoute` & `PublicOnlyRoute` guards in `App.jsx`.
+   * `ProtectedRoute` & `PublicOnlyRoute` guards in `App.jsx` with centered loading states.
    * `NotFoundView` (`/404` & wildcard `*` catch-all).
    * `topNavbar.jsx` & `profileView.jsx` display live `session.user` data and working `signOut()`.
-3. **Visual UI Components (`web/`):**
-   * `devicesView.jsx` + `deviceCard.jsx` (tactile hover/click scale & opacity transitions).
-   * `dashboardView.jsx` + `RadialGaugeCard`, `ProgressBarCard`, `AreaChartCard`, `OverallConditionCard`, `OfflineDeviceView`, `RobotSelector`.
-4. **Firmware (`firmware/Grobot_OS/`):**
-   * Procedural eye animations (`Grobot_Animations`), touch patting, mood timeline (`GrobotMoods`), BME280/ADC sensors (`Sensor`), Wi-Fi captive portal (`WiFiPortal`), and WebSocket client (`GrobotNetwork`).
+3. **Live Devices & Material Management UI (`web/`):**
+   * Deleted mock `web/src/data/devices.js`; created [`DevicesContext.jsx`](file:///d:/Work/grobot-ecosystem/web/src/context/DevicesContext.jsx) + [`lib/devices.js`](file:///d:/Work/grobot-ecosystem/web/src/lib/devices.js) wired to `GET /api/v1/devices` (plus basic v1 `"Sleeping"` / `"Happy"` / `"Sad"` mood derivation).
+   * [`AddDeviceModal.jsx`](file:///d:/Work/grobot-ecosystem/web/src/components/AddDeviceModal.jsx): 2-step Material Design modal (Step 1: Name + Plant Type &rarr; `POST /api/v1/devices`; Step 2: `apiKey` reveal + Copy button).
+   * [`deviceCard.jsx`](file:///d:/Work/grobot-ecosystem/web/src/components/deviceCard.jsx): Displays truncated `plantType` + `...` menu (`Copy API Key`, `Edit`, `Delete`).
+   * [`DeviceActionModals.jsx`](file:///d:/Work/grobot-ecosystem/web/src/components/DeviceActionModals.jsx): Solid Material `EditDeviceModal` (`PATCH`) and `DeleteDeviceModal` with a 10-second safety countdown timer (`DELETE`).
+4. **Dashboard UI & Firmware (`web/` & `firmware/Grobot_OS/`):**
+   * Dashboard visual components (`RadialGaugeCard`, `ProgressBarCard`, `AreaChartCard`, `OverallConditionCard`, `OfflineDeviceView`, `RobotSelector`) ready for live telemetry wiring.
+   * Firmware: Procedural eye animations (`Grobot_Animations`), touch patting, mood timeline (`GrobotMoods`), BME280/ADC sensors (`Sensor`), Wi-Fi captive portal (`WiFiPortal`), and WebSocket client (`GrobotNetwork`).
 
 ---
 
 ## 5. Known Bugs & Technical Debt (Fix Before Production)
 
-1. **Legacy JWT Auth on Device Routes (`server/routes/device.js` & `server/routes/telemetry.js`):**
-   * `device.js` still protects routes with the old `authGuard` (`req.user.userId` from JWT) instead of Better Auth's `auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`. Logged-in Better Auth users cannot call `/api/v1/devices` yet until this is bridged.
-2. **Global WebSocket Broadcast Privacy Leak (`server/server.js`):**
-   * `dashboardClients` is currently a flat `Set()`. `broadcastToDashboard(payload)` sends **every robot's telemetry to every connected browser**. Needs to be scoped by `userId` (authenticate `/ws/dashboard` via Better Auth session cookie and only send a user their own devices' updates).
-3. **Telemetry DB Volume (`server/routes/telemetry.js` & `server/server.js`):**
-   * ESP32 streams every 5 seconds into `telemetryBuffer`, flushed every 10 minutes. At scale, 5-second raw inserts will quickly exhaust Neon's 0.5 GB free tier. Should downsample/aggregate (e.g. save 1 DB snapshot per device every 5–15 minutes while still streaming 5-second live updates over WebSockets) and/or prune old logs.
-4. **Broken Link on Login Screen (`web/src/views/loginView.jsx`):**
-   * `"Forgot password?"` links to `/forgot-password`, which currently falls through to `NotFoundView`. Either implement password reset flow or remove/hide the link until ready.
-5. **Account/Device Sub-pages are Placeholders:**
-   * `settingsView.jsx` is a stub (`<h1>Settings</h1>`).
-   * `profileView.jsx` `"Personal Information"` row has no action/modal yet, and `"Pro Plan • Active"` is static text.
-   * `devicesView.jsx` `handleAddDevice` only logs to console.
+1. **Dashboard Telemetry Still Static ([`web/src/views/dashboardView.jsx`](file:///d:/Work/grobot-ecosystem/web/src/views/dashboardView.jsx)):**
+   * `DevicesContext` initializes default `telemetry` (`0`s and `[]` chartData). Needs wiring to `GET /api/v1/telemetry/:deviceId` and live `/ws/dashboard` WebSocket events (`telemetry:new` & `device:status`).
+2. **Telemetry DB Volume (`server/routes/telemetry.js` & `server/server.js`):**
+   * ESP32 streams every 5 seconds into `telemetryBuffer`, flushed every 10 minutes. At scale, 5-second raw inserts will quickly exhaust Neon's 0.5 GB free tier. Downsample DB writes (e.g. persist 1 snapshot every few minutes while keeping 5-second live WebSocket updates).
+3. **CORS Wildcard & Unused Packages (`server/server.js` & `server/package.json`):**
+   * CORS currently returns `callback(null, true)` for all origins; restrict to `localhost:5173` + `process.env.FRONTEND_URL` before production. Unused `socket.io`, `bcryptjs`, `jsonwebtoken` can also be removed.
+4. **Frontend Polish (`web/`):**
+   * `accountPlaceholder.png` is **8.65 MB** — compress to WebP.
+   * `"Forgot password?"` in `loginView.jsx` links to `/forgot-password` (hits `NotFoundView`).
+   * `settingsView.jsx` is a stub (`<h1>Settings</h1>`) — can be completed post-Beta or v1.1.
 
 ---
 
-## 6. Remaining Roadmap to v1 Launch
+## 6. Remaining Roadmap to Public Beta (v1)
 
-### Phase 1: Backend API & WebSocket Wiring (`server/`)
-1. Replace `authGuard` in `device.js` (and protected endpoints in `telemetry.js`) with a Better Auth session middleware (`auth.api.getSession`).
-2. Add `GET /api/v1/telemetry/:deviceId` (if missing or verify existing) to return recent historical readings for `AreaChartCard`.
-3. Scope `dashboardClients` in `server.js` by `userId` using the Better Auth session cookie during WebSocket upgrade.
-4. Downsample DB telemetry writes (keep 5s WebSocket live stream, persist to Postgres at a sustainable interval).
-
-### Phase 2: Frontend Live Data & Device Management (`web/`)
-1. Replace mock `INITIAL_DEVICES` in `devicesView.jsx` and `RobotSelector.jsx` with live `GET /api/v1/devices` calls.
-2. Build **Add Device Modal** (`POST /api/v1/devices`) that displays the generated `apiKey` once (with copy button) + **Rename / Delete** device actions (`PATCH` / `DELETE /api/v1/devices/:id`).
-3. Connect `dashboardView.jsx` to live `/ws/dashboard` WebSocket events + historical telemetry API.
-4. Build out `settingsView.jsx` (units `°C`/`°F`, thresholds `minSoilMoisture`, `idealTempMin`, etc. backed by `Device` model fields already in Prisma!).
-
-### Phase 3: Firmware v1 Pairing & Production Sync (`firmware/Grobot_OS/`)
-1. Ensure `WiFiPortal.cpp` lets makers enter **Server Host/URL + Device `apiKey`** alongside Wi-Fi credentials in the captive portal (so users don't have to hardcode `Secrets.h`).
-2. Verify WSS (`wss://`) connection from ESP32 to the Render-hosted backend.
-
-### Phase 4: Production Deployment
-1. Push `server/` to **Render** and configure env vars: `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `FRONTEND_URL`, `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `HARDWARE_API_KEY`.
-2. Deploy `web/` to **Cloudflare Pages** (build command: `npm run build`, output: `dist`, env: `VITE_API_URL`).
-3. Add production OAuth callback URLs (`https://<render-domain>/api/auth/callback/google` and `/github`) in Google Cloud Console & GitHub Developer Settings.
+1. **Live Dashboard Telemetry (`web/`):**
+   * Fetch historical telemetry from `GET /api/v1/telemetry/:deviceId` for `AreaChartCard`.
+   * Connect to `/ws/dashboard` WebSocket so sensor gauges, progress bars, and `ONLINE`/`OFFLINE` card status update live.
+2. **Telemetry DB Downsampling (`server/`):**
+   * Keep 5s live WebSocket broadcasts, throttle DB persistence per device, and clean up unused npm packages + tighten CORS.
+3. **Frontend Polish (`web/`):**
+   * Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and clean up/hide `"Forgot password?"` link for Beta.
+4. **Firmware Captive Portal (`firmware/Grobot_OS/WiFiPortal.cpp`):**
+   * Allow makers to enter their `apiKey` & server URL in the Wi-Fi portal without editing `Secrets.h`.
+5. **Production Deployment:**
+   * Host `server/` on **Render** and `web/` on **Cloudflare Pages** (`VITE_API_URL`), configure env vars, and publish Google & GitHub OAuth apps with production callback URLs.
