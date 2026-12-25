@@ -5,9 +5,22 @@ import { authGuard } from "../middleware/authGuard.js";
 
 const router = Router();
 
-// In-memory buffer
+// In-memory buffer & DB downsampling (persist 1 reading per device every 5 min)
 export const telemetryBuffer = [];
 const sendInterval = 10 * 60 * 1000; // 10 minutes
+const DB_SAMPLE_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes per device
+const lastPersistedAt = new Map();
+
+export function bufferTelemetryReading(reading) {
+  const now = Date.now();
+  const last = lastPersistedAt.get(reading.deviceId) || 0;
+  if (now - last < DB_SAMPLE_INTERVAL_MS) {
+    return false;
+  }
+  lastPersistedAt.set(reading.deviceId, now);
+  telemetryBuffer.push(reading);
+  return true;
+}
 
 const telemetrySchema = z.object({
   temperature: z.number(),
@@ -89,14 +102,12 @@ router.post("/", async (req, res) => {
       createdAt: new Date(),
     };
 
-    // Push reading with the matched device.id into RAM buffer
-    telemetryBuffer.push(newReading);
-
-
+    // Downsample DB writes to 1 reading per 5 min per device
+    const stored = bufferTelemetryReading(newReading);
 
     return res.status(200).json({
       success: true,
-      message: "Telemetry stored in RAM buffer",
+      message: stored ? "Telemetry stored in RAM buffer" : "Telemetry accepted (downsampled)",
       bufferedCount: telemetryBuffer.length,
     });
   } catch (err) {

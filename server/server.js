@@ -4,12 +4,13 @@ import "dotenv/config";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth.js";
 import deviceRoutes from "./routes/device.js";
-import telemetryRouter, { sendBufferToDB, telemetryBuffer } from "./routes/telemetry.js";
+import telemetryRouter, { sendBufferToDB, telemetryBuffer, bufferTelemetryReading } from "./routes/telemetry.js";
 import http from "http";
 import { WebSocketServer } from "ws";
 import { prisma } from "./db.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const server = http.createServer(app);
 const PORT = process.env.PORT || 8080;
 
@@ -138,7 +139,8 @@ robotWss.on("connection", async (ws, req) => {
             createdAt: new Date(),
           };
 
-          telemetryBuffer.push(newReading);
+          // Always stream 5s live updates to browser; downsample DB writes to 1 per 5 min
+          bufferTelemetryReading(newReading);
           broadcastToDashboard({
             event: "telemetry:new",
             data: newReading,
@@ -204,10 +206,20 @@ dashboardWss.on("connection", (ws) => {
 });
 
 // REST Middleware & Routes
+const allowedOrigins = new Set([
+  "http://localhost:5173",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((u) => u.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+]);
+
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow local development and production frontends with credentials
-    callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
   },
   credentials: true,
 }));

@@ -2,6 +2,10 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db.js";
 
+const isHttpsProd =
+  process.env.NODE_ENV === "production" ||
+  (process.env.BETTER_AUTH_URL || "").startsWith("https://");
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -51,7 +55,18 @@ export const auth = betterAuth({
   },
   trustedOrigins: [
     "http://localhost:5173",
-    process.env.FRONTEND_URL,
-  ].filter(Boolean),
+    ...(process.env.FRONTEND_URL || "")
+      .split(",")
+      .map((u) => u.trim().replace(/\/+$/, ""))
+      .filter(Boolean),
+  ],
+  ...(isHttpsProd && {
+    advanced: {
+      defaultCookieAttributes: {
+        sameSite: "none",
+        secure: true,
+      },
+    },
+  }),
 });
 

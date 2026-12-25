@@ -86,10 +86,10 @@ grobot-ecosystem/
 - [x] **Live Devices Connection:** Removed mock data and connected `/devices`, `/dashboard`, and `TopNavbar` to `/api/v1/devices`
 - [x] **Add / Pair / Delete Robot UI:** 2-step Add Robot modal (`apiKey` reveal + copy), card menu (`Copy API Key`, `Edit`), and 10s safety-timer Delete confirmation
 - [x] **Live Dashboard Telemetry:** Connected `dashboardView` to `/api/v1/telemetry/:deviceId` (`1D`/`1W`/`1M` aggregation) + live `/ws/dashboard` WebSocket updates
+- [x] **Telemetry DB Downsampling:** Kept 5s live WS stream while throttling Postgres writes to 1 reading per 5 min per robot
 
 ### Remaining Before Public Beta
-- [ ] **Telemetry DB Downsampling:** Throttle Postgres writes (keep 5s live WS stream, persist DB snapshots every few minutes)
-- [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and clean up `"Forgot password?"` link for Beta
+- [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and avatar picker (Figma design)
 - [ ] **Firmware Captive Portal:** Allow entering `apiKey` & server URL in `WiFiPortal` without editing code
 - [ ] **Production Deployment:** Host `server/` on Render, `web/` on Cloudflare Pages, restrict CORS, and publish Google/GitHub OAuth apps
 
