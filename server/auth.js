@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db.js";
+import { pickRandomGrobotAvatar } from "./lib/avatars.js";
 
 const isHttpsProd =
   process.env.NODE_ENV === "production" ||
@@ -33,6 +34,7 @@ export const auth = betterAuth({
             data: {
               ...user,
               emailVerified: true,
+              image: pickRandomGrobotAvatar(),
             },
           };
         },

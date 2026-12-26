@@ -97,3 +97,20 @@ export const GROBOT_AVATARS = [
 ];
 
 export const DEFAULT_AVATAR = GROBOT_AVATARS[0].src;
+
+/**
+ * Ensures we always render an in-app Grobot avatar rather than an external
+ * Google/GitHub profile photo. Uses a deterministic fallback per user seed
+ * for legacy accounts whose DB image is empty or an external URL.
+ */
+export function resolveGrobotAvatar(image, seed = "") {
+  if (typeof image === "string" && image.startsWith("data:image/svg+xml")) {
+    return image;
+  }
+  if (!seed) return DEFAULT_AVATAR;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return GROBOT_AVATARS[hash % GROBOT_AVATARS.length].src;
+}

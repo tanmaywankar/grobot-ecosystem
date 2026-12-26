@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Pencil, Check, X, LogOut, Mail, Link2 } from "lucide-react";
 import { authClient, useSession, signOut } from "../lib/auth-client.js";
 import { useDevices } from "../lib/devices.js";
-import { GROBOT_AVATARS, DEFAULT_AVATAR } from "../lib/avatars.js";
+import { GROBOT_AVATARS, DEFAULT_AVATAR, resolveGrobotAvatar } from "../lib/avatars.js";
 
 export default function ProfileView() {
   const navigate = useNavigate();
@@ -43,7 +43,10 @@ export default function ProfileView() {
     };
   }, []);
 
-  const currentAvatar = session?.user?.image || DEFAULT_AVATAR;
+  const currentAvatar = resolveGrobotAvatar(
+    session?.user?.image,
+    session?.user?.id || session?.user?.email
+  );
   const memberSince = session?.user?.createdAt
     ? new Date(session.user.createdAt).toLocaleDateString("en-US", {
         month: "short",

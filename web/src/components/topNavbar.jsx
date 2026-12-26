@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ChevronDown, ArrowLeft } from "lucide-react";
 import { useSession, signOut } from "../lib/auth-client.js";
+import { resolveGrobotAvatar } from "../lib/avatars.js";
 import RobotSelector from "./dashboard/RobotSelector.jsx";
 import {
   useDevices,
@@ -143,7 +144,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
             className="p-0.5 md:p-1 bg-card hover:bg-track rounded-full items-center flex flex-row cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none"
           >
             <img
-              src={session?.user?.image || placeholder}
+              src={resolveGrobotAvatar(session?.user?.image, session?.user?.id || session?.user?.email) || placeholder}
               alt="userplaceholder"
               className="size-10 md:size-11 rounded-full border-[2.5px] md:border-4 border-mint object-cover"
             />
