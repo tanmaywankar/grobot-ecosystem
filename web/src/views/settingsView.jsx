@@ -1,22 +1,19 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Thermometer,
   Calendar,
-  Server,
   User,
   Shield,
   RotateCcw,
   ChevronRight,
   ExternalLink,
-  RefreshCw,
 } from "lucide-react";
 import {
   getPreferences,
   savePreferences,
   resetPreferences,
 } from "../lib/preferences.js";
-import { API_BASE, wakeServer } from "../lib/serverWake.js";
 
 const RANGE_OPTIONS = [
   { key: "1d", label: "1D" },
@@ -26,24 +23,7 @@ const RANGE_OPTIONS = [
 
 export default function SettingsView() {
   const [prefs, setPrefs] = useState(() => getPreferences());
-  const [serverStatus, setServerStatus] = useState("checking"); // "checking" | "online" | "sleeping"
   const [statusNote, setStatusNote] = useState("");
-
-  const checkServer = useCallback(async () => {
-    setServerStatus("checking");
-    const ok = await wakeServer();
-    setServerStatus(ok ? "online" : "sleeping");
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    wakeServer().then((ok) => {
-      if (!cancelled) setServerStatus(ok ? "online" : "sleeping");
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleTempUnit = (unit) => {
     const next = savePreferences({ tempUnit: unit });
@@ -149,77 +129,6 @@ export default function SettingsView() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Server & Connection */}
-      <div className="bg-card rounded-3xl p-3.5 md:p-4 shadow-md flex flex-col gap-2.5">
-        <h2 className="text-sm font-medium text-text-muted px-1.5 pt-0.5">
-          Server & Connection
-        </h2>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-[#242724]">
-            <div className="flex items-center gap-3 min-w-0">
-              <Server size={18} className="text-mint shrink-0" />
-              <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium text-text-main">
-                  Backend Status
-                </span>
-                <span className="text-xs font-light text-text-muted">
-                  {serverStatus === "checking"
-                    ? "Checking Grobot server..."
-                    : serverStatus === "online"
-                    ? "Connected & ready"
-                    : "Sleeping or unreachable"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <span
-                className={`text-xs font-medium px-3 py-1 rounded-full ${
-                  serverStatus === "online"
-                    ? "bg-[#1C3229] text-mint"
-                    : serverStatus === "sleeping"
-                    ? "bg-[#3A1E1E] text-[#FFB4AB]"
-                    : "bg-track text-text-muted"
-                }`}
-              >
-                {serverStatus === "checking"
-                  ? "Checking..."
-                  : serverStatus === "online"
-                  ? "Online"
-                  : "Sleeping"}
-              </span>
-
-              <button
-                type="button"
-                disabled={serverStatus === "checking"}
-                onClick={checkServer}
-                aria-label="Check server status"
-                className="size-8 rounded-full bg-track hover:bg-placeholder text-text-main flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw
-                  size={14}
-                  className={serverStatus === "checking" ? "animate-spin" : ""}
-                />
-              </button>
-
-              {serverStatus === "sleeping" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    window.open(`${API_BASE}/health`, "_blank", "noopener,noreferrer")
-                  }
-                  className="text-xs font-medium px-3 py-1.5 rounded-full bg-mint text-[#181A19] hover:brightness-105 cursor-pointer flex items-center gap-1"
-                >
-                  <span>Wake</span>
-                  <ExternalLink size={12} />
-                </button>
-              )}
             </div>
           </div>
         </div>
