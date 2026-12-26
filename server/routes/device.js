@@ -169,13 +169,20 @@ router.delete("/:id", authGuard, async (req, res) => {
 });
 
 router.post("/:deviceId/command", authGuard, async (req, res) => {
-  const {deviceId} = req.params;
+  const { deviceId } = req.params;
   const { action, payload } = req.body;
 
-  if (!action) {
+  if (typeof action !== "string" || !action.trim() || action.length > 64) {
     return res.status(400).json({
       success: false,
-      error: "Command action is required",
+      error: "Command action must be a non-empty string (max 64 chars)",
+    });
+  }
+
+  if (payload !== undefined && (typeof payload !== "object" || payload === null || Array.isArray(payload))) {
+    return res.status(400).json({
+      success: false,
+      error: "Command payload must be a JSON object",
     });
   }
 
@@ -191,27 +198,32 @@ router.post("/:deviceId/command", authGuard, async (req, res) => {
       });
     }
 
-const commandPacket = {
-  action,
-  payload: payload || {},
-  timestamp: new Date().toISOString(),
-};
+    const commandPacket = {
+      action: action.trim(),
+      payload: payload || {},
+      timestamp: new Date().toISOString(),
+    };
 
-// Forward command directly to the connected ESP32 WebSocket
-const robotClients = req.app.get("robotClients");
-if (robotClients && robotClients.has(device.id)) {
-  const robotSocket = robotClients.get(device.id);
-  if (robotSocket.readyState === 1) { // 1 = OPEN
-    robotSocket.send(JSON.stringify({
-      type: "command",
-      ...commandPacket,
-    }));
-  }
-}
+    // Forward command directly to the connected ESP32 WebSocket
+    const robotClients = req.app.get("robotClients");
+    const robotSocket = robotClients?.get(device.id);
+    if (!robotSocket || robotSocket.readyState !== 1) {
+      return res.status(409).json({
+        success: false,
+        error: "Device is offline",
+      });
+    }
+
+    robotSocket.send(
+      JSON.stringify({
+        type: "command",
+        ...commandPacket,
+      })
+    );
 
     return res.status(200).json({
       success: true,
-      message: `Command '${action}' dispatched`,
+      message: `Command '${commandPacket.action}' dispatched`,
     });
   } catch (err) {
     console.error("Command dispatch error:", err);

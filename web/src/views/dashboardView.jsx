@@ -16,12 +16,12 @@ import OfflineDeviceView from "../components/dashboard/OfflineDeviceView.jsx";
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export default function DashboardView() {
-  const { devices, liveTelemetryByDevice, isLoading } = useDevices();
+  const { devices, liveTelemetryByDevice, isLoading, error, refreshDevices } = useDevices();
   const [searchParams, setSearchParams] = useSearchParams();
   const prefs = getPreferences();
   const [viewingCachedDeviceId, setViewingCachedDeviceId] = useState(null);
   const [chartRange, setChartRange] = useState(prefs.defaultChartRange);
-  const [historyData, setHistoryData] = useState({ logs: [], latest: null });
+  const [historyData, setHistoryData] = useState({ key: "", logs: [], latest: null });
 
   // 1. Resolve selected device from URL or localStorage fallback
   const urlId = searchParams.get("id");
@@ -45,6 +45,7 @@ export default function DashboardView() {
 
   // 3. Fetch aggregated telemetry history + latest reading for the selected device
   const currentDeviceId = currentDevice?.id;
+  const activeHistoryKey = currentDeviceId ? `${currentDeviceId}:${chartRange}` : "";
   useEffect(() => {
     if (!currentDeviceId) return;
     let active = true;
@@ -56,6 +57,7 @@ export default function DashboardView() {
       .then((body) => {
         if (!active || !body?.success) return;
         setHistoryData({
+          key: `${currentDeviceId}:${chartRange}`,
           logs: body.data || [],
           latest: body.latest || null,
         });
@@ -78,6 +80,26 @@ export default function DashboardView() {
   }
 
   if (!currentDevice) {
+    if (error) {
+      return (
+        <div className="w-full min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center select-none">
+          <p className="text-lg font-medium text-[#FFB4AB]">
+            Could not load dashboard
+          </p>
+          <p className="text-sm font-light text-text-muted max-w-sm">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={refreshDevices}
+            className="mt-1 px-6 py-2.5 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center select-none">
         <p className="text-xl font-medium text-text-main">No devices connected yet</p>
@@ -94,13 +116,18 @@ export default function DashboardView() {
     );
   }
 
+  const matchedHistory =
+    historyData.key === activeHistoryKey
+      ? historyData
+      : { logs: [], latest: null };
+
   const liveReading = liveTelemetryByDevice?.[currentDevice.id] || null;
   const telemetry =
     buildDashboardTelemetry(
-      historyData.logs,
+      matchedHistory.logs,
       currentDevice,
       chartRange,
-      liveReading || historyData.latest
+      liveReading || matchedHistory.latest
     ) || currentDevice.telemetry;
   const isOffline = currentDevice.status === "offline";
   const showCachedForOffline = viewingCachedDeviceId === currentDevice.id;

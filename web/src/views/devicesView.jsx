@@ -8,7 +8,7 @@ import { useDevices, setStoredActiveDeviceId } from "../lib/devices.js";
 
 export default function DevicesView() {
   const navigate = useNavigate();
-  const { devices, isLoading, refreshDevices } = useDevices();
+  const { devices, isLoading, error, refreshDevices } = useDevices();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingDevice, setEditingDevice] = useState(null);
   const [deletingDevice, setDeletingDevice] = useState(null);
@@ -27,6 +27,22 @@ export default function DevicesView() {
       {isLoading ? (
         <div className="w-full min-h-[60vh] flex items-center justify-center text-text-muted text-xl md:text-2xl font-medium text-center">
           <span className="animate-pulse">Loading your devices...</span>
+        </div>
+      ) : error && devices.length === 0 ? (
+        <div className="w-full min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center">
+          <p className="text-lg font-medium text-[#FFB4AB]">
+            Could not load your devices
+          </p>
+          <p className="text-sm font-light text-text-muted max-w-sm">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={refreshDevices}
+            className="mt-1 px-6 py-2.5 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6 items-start justify-items-center">

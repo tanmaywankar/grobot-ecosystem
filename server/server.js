@@ -275,7 +275,11 @@ app.use(cors({
 
 // Intercept Better Auth's default error page and redirect to frontend 404/error view
 app.get("/api/auth/error", (req, res) => {
-  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+  const frontendUrl =
+    (process.env.FRONTEND_URL || "")
+      .split(",")
+      .map((u) => u.trim().replace(/\/+$/, ""))
+      .find(Boolean) || "http://localhost:5173";
   const errorQuery = req.query.error ? `?error=${encodeURIComponent(req.query.error)}` : "";
   res.redirect(`${frontendUrl}/404${errorQuery}`);
 });

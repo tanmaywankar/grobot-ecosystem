@@ -141,7 +141,7 @@ function downsampleBuckets(rows, maxPoints) {
 router.get("/:deviceId", authGuard, async (req, res) => {
   const { deviceId } = req.params;
   const range = typeof req.query.range === "string" ? req.query.range.toLowerCase() : "";
-  const limit = parseInt(req.query.limit) || 50;
+  const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 50, 100));
 
   try {
     const device = await prisma.device.findFirst({

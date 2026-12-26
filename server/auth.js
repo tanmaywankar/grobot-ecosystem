@@ -3,6 +3,13 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db.js";
 import { pickRandomGrobotAvatar } from "./lib/avatars.js";
 
+const frontendOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((u) => u.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+const primaryFrontendUrl = frontendOrigins[0] || "http://localhost:5173";
+
 const isHttpsProd =
   process.env.NODE_ENV === "production" ||
   (process.env.BETTER_AUTH_URL || "").startsWith("https://");
@@ -25,7 +32,7 @@ export const auth = betterAuth({
     },
   },
   onAPIError: {
-    errorURL: (process.env.FRONTEND_URL || "http://localhost:5173") + "/404",
+    errorURL: `${primaryFrontendUrl}/404`,
   },
   databaseHooks: {
     user: {
@@ -58,10 +65,7 @@ export const auth = betterAuth({
   },
   trustedOrigins: [
     "http://localhost:5173",
-    ...(process.env.FRONTEND_URL || "")
-      .split(",")
-      .map((u) => u.trim().replace(/\/+$/, ""))
-      .filter(Boolean),
+    ...frontendOrigins,
   ],
   ...(isHttpsProd && {
     advanced: {
