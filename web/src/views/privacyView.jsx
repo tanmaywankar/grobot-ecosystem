@@ -1,11 +1,30 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 export default function PrivacyView() {
+  const navigate = useNavigate();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/login");
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-canvas text-text-main flex items-center justify-center p-4 sm:p-8 select-none">
       <div className="w-full max-w-2xl bg-card rounded-3xl p-6 sm:p-10 shadow-2xl flex flex-col gap-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-4">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="self-start px-4 py-2 rounded-full bg-track hover:bg-placeholder text-text-main text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={15} />
+            <span>Back</span>
+          </button>
+
           <div className="flex items-center gap-3">
             <div className="size-11 rounded-2xl bg-track text-mint flex items-center justify-center shrink-0">
               <ShieldCheck size={24} strokeWidth={2} />
@@ -19,14 +38,6 @@ export default function PrivacyView() {
               </p>
             </div>
           </div>
-
-          <Link
-            to="/login"
-            className="px-4 py-2 rounded-full bg-track hover:bg-placeholder text-text-main text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
-          >
-            <ArrowLeft size={15} />
-            <span>Back</span>
-          </Link>
         </div>
 
         <div className="flex flex-col gap-4 text-sm font-light text-text-muted leading-relaxed">
