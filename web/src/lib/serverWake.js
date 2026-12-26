@@ -84,7 +84,10 @@ export function describeServerError(errOrStatus) {
  */
 export function wakeServer() {
   if (inflightWake) return inflightWake;
-  inflightWake = fetch(`${API_BASE}/health`, { mode: "cors" })
+  inflightWake = fetch(`${API_BASE}/health`, {
+    mode: "cors",
+    credentials: "include",
+  })
     .then((res) => res.ok)
     .catch(() => false)
     .finally(() => {
@@ -111,6 +114,7 @@ export async function ensureServerReady({
     try {
       const res = await fetch(`${API_BASE}/health`, {
         mode: "cors",
+        credentials: "include",
         signal: controller.signal,
       });
       clearTimeout(timeout);
