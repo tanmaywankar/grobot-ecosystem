@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Check, X, LogOut, Link2 } from "lucide-react";
+import { Pencil, Check, X, LogOut, Link2, Loader2 } from "lucide-react";
 import { authClient, useSession, signOut } from "../lib/auth-client.js";
 import { useDevices } from "../lib/devices.js";
 import { GROBOT_AVATARS, DEFAULT_AVATAR, resolveGrobotAvatar } from "../lib/avatars.js";
@@ -20,6 +20,7 @@ export default function ProfileView() {
 
   const [linkedProviders, setLinkedProviders] = useState([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
+  const [linkingProvider, setLinkingProvider] = useState(null);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -113,13 +114,20 @@ export default function ProfileView() {
 
   const handleLinkProvider = async (provider) => {
     setErrorMsg("");
+    setStatusMsg("");
+    setLinkingProvider(provider);
     try {
-      await authClient.linkSocial({
+      const res = await authClient.linkSocial({
         provider,
         callbackURL: `${window.location.origin}/profile`,
       });
+      if (res?.error) {
+        setErrorMsg(res.error.message || `Could not link ${provider}.`);
+        setLinkingProvider(null);
+      }
     } catch {
       setErrorMsg(`Could not link ${provider} right now.`);
+      setLinkingProvider(null);
     }
   };
 
@@ -142,6 +150,7 @@ export default function ProfileView() {
 
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col gap-5 select-none pb-12 pt-2 md:pt-4">
+      {linkingProvider && <div className="top-loading-bar" />}
       <h1 className="text-2xl md:text-3xl font-medium text-text-main tracking-tight">
         My Profile
       </h1>
@@ -268,10 +277,12 @@ export default function ProfileView() {
             ) : (
               <button
                 type="button"
+                disabled={Boolean(linkingProvider)}
                 onClick={() => handleLinkProvider("google")}
-                className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-track hover:bg-placeholder text-text-main transition-colors cursor-pointer"
+                className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-track hover:bg-placeholder text-text-main transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Connect
+                {linkingProvider === "google" && <Loader2 size={12} className="animate-spin" />}
+                <span>{linkingProvider === "google" ? "Connecting..." : "Connect"}</span>
               </button>
             )}
           </div>
@@ -295,10 +306,12 @@ export default function ProfileView() {
             ) : (
               <button
                 type="button"
+                disabled={Boolean(linkingProvider)}
                 onClick={() => handleLinkProvider("github")}
-                className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-track hover:bg-placeholder text-text-main transition-colors cursor-pointer"
+                className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-track hover:bg-placeholder text-text-main transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Connect
+                {linkingProvider === "github" && <Loader2 size={12} className="animate-spin" />}
+                <span>{linkingProvider === "github" ? "Connecting..." : "Connect"}</span>
               </button>
             )}
           </div>

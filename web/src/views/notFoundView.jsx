@@ -26,8 +26,10 @@ export default function NotFoundView() {
 
         {/* Message */}
         <p className="text-xs sm:text-sm font-light text-text-muted leading-relaxed mb-6 max-w-xs">
-          {error
-            ? "We encountered an issue during the authentication process. Please try logging in again."
+          {error === "account_already_linked_to_different_user"
+            ? "That Google or GitHub account is already linked to a different Grobot user."
+            : error
+            ? `Authentication issue (${error.replace(/_/g, " ")}). Please try again.`
             : "The page or robot you are looking for doesn't exist or has been moved."}
         </p>
 
