@@ -156,7 +156,7 @@ export default function TopNavbar({ logoUrl, placeholder }) {
           </button>
 
           {activeMenu === "profile" && (
-            <div className="hidden md:flex absolute right-0 top-15 md:top-16 w-56 md:w-64 bg-card rounded-2xl p-3 shadow-2xl z-50 flex-col gap-1 border border-placeholder/20 pointer-events-auto">
+            <div className="hidden md:flex absolute right-0 top-15 md:top-16 w-56 md:w-64 bg-card rounded-2xl p-2.5 shadow-2xl z-50 flex-col gap-1.5 pointer-events-auto">
               <Link
                 to="/profile"
                 onClick={closeMenu}
@@ -165,34 +165,17 @@ export default function TopNavbar({ logoUrl, placeholder }) {
                 <p className="text-sm font-medium text-text-main truncate">
                   {session?.user?.name || "My Account"}
                 </p>
-                <p className="text-xs text-text-muted truncate">
+                <p className="text-xs font-light text-text-muted truncate">
                   {session?.user?.email || "user@grobot.io"}
                 </p>
               </Link>
 
-              <div className="h-0.5 bg-track rounded-full my-1" />
-
-              <Link
-                to="/profile"
-                onClick={closeMenu}
-                className="w-full text-left px-3 py-2 text-sm text-text-muted hover:text-text-main hover:bg-track rounded-xl transition-colors cursor-pointer"
-              >
-                Profile Details
-              </Link>
-              <Link
-                to="/profile"
-                onClick={closeMenu}
-                className="w-full text-left px-3 py-2 text-sm text-text-muted hover:text-text-main hover:bg-track rounded-xl transition-colors cursor-pointer"
-              >
-                Preferences
-              </Link>
-
-              <div className="h-0.5 bg-track rounded-full my-1" />
+              <div className="h-px bg-track mx-1" />
 
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-track rounded-xl transition-colors cursor-pointer active:opacity-75"
+                className="w-full text-left px-3 py-2 text-sm font-medium text-[#FF6B6B] hover:bg-track rounded-xl transition-colors cursor-pointer active:opacity-75"
               >
                 Sign Out
               </button>
