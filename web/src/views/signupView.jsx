@@ -288,6 +288,10 @@ export default function SignupView() {
       <ServerOfflineModal
         isOpen={Boolean(serverErrorInfo)}
         onClose={() => setServerErrorInfo(null)}
+        onServerReady={() => {
+          setErrorMessage("");
+          setWakingMessage("Server is awake! You can create your account now.");
+        }}
         title={serverErrorInfo?.title}
         message={serverErrorInfo?.message}
       />

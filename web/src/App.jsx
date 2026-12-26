@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useSession } from "./lib/auth-client.js";
-import { ensureServerReady, describeServerError } from "./lib/serverWake.js";
+import { API_BASE, ensureServerReady, describeServerError } from "./lib/serverWake.js";
 import { DevicesProvider } from "./context/DevicesContext.jsx";
 import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
@@ -68,20 +68,30 @@ function ProtectedRoute({ children }) {
         <p className="text-sm font-light text-text-muted max-w-md">
           {wakeErrorInfo.message}
         </p>
-        <div className="flex items-center gap-3">
+        <p className="text-xs font-light text-text-muted/80 max-w-md">
+          Our free backend sleeps when idle and may need a quick browser check. Click Wake Server, wait for {`{"ok":true}`}, then click Retry.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.open(`${API_BASE}/health`, "_blank", "noopener,noreferrer")}
+            className="py-2.5 px-6 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
+          >
+            Wake Server
+          </button>
           <button
             type="button"
             onClick={() => {
               setWakeErrorInfo(null);
               refetch();
             }}
-            className="py-2.5 px-6 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
+            className="py-2.5 px-6 rounded-full bg-[#242724] text-text-main font-medium text-sm hover:bg-[#2B2F2B] cursor-pointer"
           >
             Retry
           </button>
           <Link
             to="/login"
-            className="py-2.5 px-6 rounded-full bg-[#242724] text-text-main font-medium text-sm hover:bg-[#2B2F2B]"
+            className="py-2.5 px-6 rounded-full bg-[#242724] text-text-muted font-medium text-sm hover:bg-[#2B2F2B]"
           >
             Sign in
           </Link>

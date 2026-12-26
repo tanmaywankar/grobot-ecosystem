@@ -285,6 +285,10 @@ export default function LoginView() {
       <ServerOfflineModal
         isOpen={Boolean(serverErrorInfo)}
         onClose={() => setServerErrorInfo(null)}
+        onServerReady={() => {
+          setErrorMessage("");
+          setWakingMessage("Server is awake! You can sign in now.");
+        }}
         title={serverErrorInfo?.title}
         message={serverErrorInfo?.message}
       />
