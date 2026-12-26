@@ -3,13 +3,13 @@ import TopNavbar from "../components/topNavbar.jsx";
 import LeftNavbar from "../components/leftNavbar.jsx";
 import BottomNavbar from "../components/bottomNavbar.jsx";
 import logoUrl from "../assets/logoHero.png";
-import placeholder from "../assets/accountPlaceholder.png";
+import { DEFAULT_AVATAR } from "../lib/avatars.js";
 
 export default function RootLayout() {
   return (
     <div className="fixed inset-0 md:relative md:h-screen overflow-hidden bg-canvas text-text-main flex flex-col md:pb-5">
       <header className="shrink-0 w-full z-40 bg-canvas px-3 md:px-7.5">
-        <TopNavbar logoUrl={logoUrl} placeholder={placeholder} />
+        <TopNavbar logoUrl={logoUrl} placeholder={DEFAULT_AVATAR} />
       </header>
 
       <div className="flex flex-1 min-h-0 gap-4 mt-0 md:mt-2 mb-2.5 md:mb-0 px-3 md:px-0 md:pl-7.5 overflow-hidden">
