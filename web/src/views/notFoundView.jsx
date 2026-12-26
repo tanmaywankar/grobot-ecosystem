@@ -27,7 +27,7 @@ export default function NotFoundView() {
         {/* Message */}
         <p className="text-xs sm:text-sm font-light text-text-muted leading-relaxed mb-6 max-w-xs">
           {error === "account_already_linked_to_different_user"
-            ? "That Google or GitHub account is already linked to a different Grobot user."
+            ? "The account you're trying to connect already belongs to another Grobot user. If that's you, sign in with that account — otherwise switch accounts on GitHub/Google and try again."
             : error
             ? `Authentication issue (${error.replace(/_/g, " ")}). Please try again.`
             : "The page or robot you are looking for doesn't exist or has been moved."}
@@ -35,11 +35,11 @@ export default function NotFoundView() {
 
         {/* Action Button */}
         <Link
-          to="/login"
+          to={error === "account_already_linked_to_different_user" ? "/profile" : "/login"}
           className="w-full py-3 px-6 rounded-full bg-mint text-[#181A19] font-medium text-sm sm:text-base hover:brightness-105 active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
         >
           <ArrowLeft size={18} />
-          <span>Back to safety</span>
+          <span>{error === "account_already_linked_to_different_user" ? "Back to Profile" : "Back to safety"}</span>
         </Link>
       </div>
     </div>
