@@ -2,16 +2,14 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authClient } from "../lib/auth-client.js";
-import { wakeServer, ensureServerReady } from "../lib/serverWake.js";
+import {
+  wakeServer,
+  ensureServerReady,
+  isTransientServerError,
+  describeServerError,
+} from "../lib/serverWake.js";
 import ServerOfflineModal from "../components/ServerOfflineModal.jsx";
 import grobotImage from "../assets/GrobotLoginImage.webp";
-
-function isNetworkFailure(errOrError) {
-  if (!errOrError) return false;
-  if (errOrError instanceof TypeError) return true;
-  const msg = (errOrError.message || "").toLowerCase();
-  return !errOrError.status && (msg.includes("fetch") || msg.includes("network") || msg.includes("connect"));
-}
 
 export default function LoginView() {
   const navigate = useNavigate();
@@ -22,7 +20,7 @@ export default function LoginView() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [wakingMessage, setWakingMessage] = useState("");
-  const [isServerOffline, setIsServerOffline] = useState(false);
+  const [serverErrorInfo, setServerErrorInfo] = useState(null);
 
   useEffect(() => {
     wakeServer();
@@ -32,10 +30,11 @@ export default function LoginView() {
     setIsLoading(true);
     setErrorMessage("");
     setWakingMessage("");
+    setServerErrorInfo(null);
 
     const runOnce = async () => {
       const res = await actionFn();
-      if (res?.error && isNetworkFailure(res.error)) {
+      if (res?.error && isTransientServerError(res.error)) {
         throw res.error;
       }
       return res;
@@ -50,21 +49,21 @@ export default function LoginView() {
       }
       return true;
     } catch (err) {
-      if (!isNetworkFailure(err)) {
+      if (!isTransientServerError(err)) {
         setErrorMessage(err?.message || fallbackMsg);
         setIsLoading(false);
         return false;
       }
 
       setWakingMessage("Waking up Grobot server, please wait...");
-      const ready = await ensureServerReady({
+      const { ready, status } = await ensureServerReady({
         onWaking: () => setWakingMessage("Waking up Grobot server, please wait..."),
       });
 
       if (!ready) {
         setWakingMessage("");
         setIsLoading(false);
-        setIsServerOffline(true);
+        setServerErrorInfo(describeServerError(status || err));
         return false;
       }
 
@@ -77,10 +76,10 @@ export default function LoginView() {
           return false;
         }
         return true;
-      } catch {
+      } catch (retryErr) {
         setWakingMessage("");
         setIsLoading(false);
-        setIsServerOffline(true);
+        setServerErrorInfo(describeServerError(retryErr));
         return false;
       }
     }
@@ -284,8 +283,10 @@ export default function LoginView() {
       </div>
 
       <ServerOfflineModal
-        isOpen={isServerOffline}
-        onClose={() => setIsServerOffline(false)}
+        isOpen={Boolean(serverErrorInfo)}
+        onClose={() => setServerErrorInfo(null)}
+        title={serverErrorInfo?.title}
+        message={serverErrorInfo?.message}
       />
     </div>
   );

@@ -1,6 +1,11 @@
 import { WifiOff, X } from "lucide-react";
 
-export default function ServerOfflineModal({ isOpen, onClose }) {
+export default function ServerOfflineModal({
+  isOpen,
+  onClose,
+  title = "Could not reach Grobot backend",
+  message = "Your internet is connected, but the Grobot backend did not respond. It may still be waking up, restarting, or temporarily rate-limited.",
+}) {
   if (!isOpen) return null;
 
   return (
@@ -26,12 +31,11 @@ export default function ServerOfflineModal({ isOpen, onClose }) {
         </div>
 
         <h2 className="text-xl font-medium text-text-main tracking-tight">
-          Could not connect to server
+          {title}
         </h2>
 
         <p className="text-sm font-light text-text-muted leading-relaxed">
-          We couldn&rsquo;t reach the Grobot server right now. Make sure the
-          server is running or check your internet connection, then try again.
+          {message}
         </p>
 
         <button

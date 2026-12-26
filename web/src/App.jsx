@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useSession } from "./lib/auth-client.js";
-import { ensureServerReady } from "./lib/serverWake.js";
+import { ensureServerReady, describeServerError } from "./lib/serverWake.js";
 import { DevicesProvider } from "./context/DevicesContext.jsx";
 import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
@@ -17,7 +17,7 @@ function ProtectedRoute({ children }) {
   const { data: session, isPending, error, refetch } = useSession();
   const [showWakeHint, setShowWakeHint] = useState(false);
   const [retryingWake, setRetryingWake] = useState(false);
-  const [wakeFailed, setWakeFailed] = useState(false);
+  const [wakeErrorInfo, setWakeErrorInfo] = useState(null);
 
   useEffect(() => {
     if (!isPending && !retryingWake) return;
@@ -30,13 +30,13 @@ function ProtectedRoute({ children }) {
     let cancelled = false;
     const wakeAndRetry = async () => {
       setRetryingWake(true);
-      setWakeFailed(false);
-      const ready = await ensureServerReady();
+      setWakeErrorInfo(null);
+      const { ready, status } = await ensureServerReady();
       if (cancelled) return;
       if (ready) {
         await refetch();
       } else {
-        setWakeFailed(true);
+        setWakeErrorInfo(describeServerError(status || error));
       }
       if (!cancelled) setRetryingWake(false);
     };
@@ -61,18 +61,18 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  if (error && !session && wakeFailed) {
+  if (error && !session && wakeErrorInfo) {
     return (
       <div className="min-h-screen w-full bg-canvas flex flex-col items-center justify-center gap-4 text-text-main px-4 text-center">
-        <div className="text-xl font-medium">Server is taking longer than expected</div>
+        <div className="text-xl font-medium">{wakeErrorInfo.title}</div>
         <p className="text-sm font-light text-text-muted max-w-md">
-          Could not reach the Grobot server right now. Please try again in a few seconds.
+          {wakeErrorInfo.message}
         </p>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => {
-              setWakeFailed(false);
+              setWakeErrorInfo(null);
               refetch();
             }}
             className="py-2.5 px-6 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
