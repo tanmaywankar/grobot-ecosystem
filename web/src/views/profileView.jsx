@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Check, X, LogOut, Mail, Link2 } from "lucide-react";
+import { Pencil, Check, X, LogOut, Lock, Link2 } from "lucide-react";
 import { authClient, useSession, signOut } from "../lib/auth-client.js";
 import { useDevices } from "../lib/devices.js";
 import { GROBOT_AVATARS, DEFAULT_AVATAR, resolveGrobotAvatar } from "../lib/avatars.js";
@@ -250,11 +250,11 @@ export default function ProfileView() {
         </div>
 
         <div className="flex flex-col gap-2">
-          {/* Email & Password */}
+          {/* Password */}
           <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#242724]">
             <div className="flex items-center gap-3">
-              <Mail size={18} className="text-text-muted" />
-              <span className="text-sm font-medium text-text-main">Email & Password</span>
+              <Lock size={18} className="text-text-muted" />
+              <span className="text-sm font-medium text-text-main">Password</span>
             </div>
             <span
               className={`text-xs font-medium px-3 py-1 rounded-full ${
@@ -265,7 +265,7 @@ export default function ProfileView() {
                   : "bg-track text-text-muted"
               }`}
             >
-              {accountsLoading ? "..." : hasCredential ? "Connected" : "Not set"}
+              {accountsLoading ? "..." : hasCredential ? "Set" : "Not set"}
             </span>
           </div>
 
