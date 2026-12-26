@@ -108,11 +108,7 @@ function ProtectedRoute({ children }) {
 }
 
 function PublicOnlyRoute({ children }) {
-  const { data: session, isPending } = useSession();
-
-  if (isPending) {
-    return null;
-  }
+  const { data: session } = useSession();
 
   if (session) {
     return <Navigate to="/devices" replace />;
