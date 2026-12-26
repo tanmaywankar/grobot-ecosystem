@@ -4,7 +4,7 @@
 
 Grobot is a **work-in-progress**, fully open source, interactive plant monitoring robot. Its goal is to encourage both kids and adults to take better care of their plants through a gamified experience, adapting its behaviour and responses based on how the user interacts with it.
 
-> **This project is actively under development.** Expect incomplete features, breaking changes, and evolving documentation.
+> **Live Public Beta:** [grobot-dashboard.pages.dev](https://grobot-dashboard.pages.dev) — *(Note: the free backend sleeps after 15 min of inactivity; use the in-app **Wake Server** button if prompted.)*
 
 ---
 
@@ -87,11 +87,12 @@ grobot-ecosystem/
 - [x] **Add / Pair / Delete Robot UI:** 2-step Add Robot modal (`apiKey` reveal + copy), card menu (`Copy API Key`, `Edit`), and 10s safety-timer Delete confirmation
 - [x] **Live Dashboard Telemetry:** Connected `dashboardView` to `/api/v1/telemetry/:deviceId` (`1D`/`1W`/`1M` aggregation) + live `/ws/dashboard` WebSocket updates
 - [x] **Telemetry DB Downsampling:** Kept 5s live WS stream while throttling Postgres writes to 1 reading per 5 min per robot
+- [x] **Profile & Frontend Polish:** Built Profile view with Hotstar-style Grobot avatar picker, random Grobot avatars on signup/OAuth, display name editing, linked accounts, and removed the 8.65 MB placeholder image
+- [x] **Production Deployment:** Hosted `server/` on Render, `web/` on Cloudflare Pages, restricted CORS, and enabled Google & GitHub OAuth
 
-### Remaining Before Public Beta
-- [ ] **Frontend Polish:** Compress `accountPlaceholder.png` (8.65 MB &rarr; WebP) and avatar picker (Figma design)
+### Remaining / Post-Beta
 - [ ] **Firmware Captive Portal:** Allow entering `apiKey` & server URL in `WiFiPortal` without editing code
-- [ ] **Production Deployment:** Host `server/` on Render, `web/` on Cloudflare Pages, restrict CORS, and publish Google/GitHub OAuth apps
+- [ ] **Settings View & Mood Table:** Design preferences page (`settingsView.jsx`) and expanded mood table logic
 
 ---
 
