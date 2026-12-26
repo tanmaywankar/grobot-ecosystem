@@ -11,6 +11,10 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 const { PrismaClient } = pkg;
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+pool.on("error", (err) => {
+  console.error("[Postgres Pool Error]:", err.message);
+});
+
 const adapter = new PrismaPg(pool);
 
 export const prisma = new PrismaClient({ adapter });

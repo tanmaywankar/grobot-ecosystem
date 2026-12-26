@@ -25,7 +25,13 @@ app.set("robotClients", robotClients);
 
 // Route incoming WebSocket connections by URL path
 server.on("upgrade", async (request, socket, head) => {
-  const { pathname } = new URL(request.url, `http://${request.headers.host}`);
+  let pathname = "";
+  try {
+    pathname = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`).pathname;
+  } catch {
+    socket.destroy();
+    return;
+  }
   //check if the current communication is with robo or with dashboard
   if (pathname === "/ws/robot") {
     robotWss.handleUpgrade(request, socket, head, (ws) => {
@@ -73,6 +79,10 @@ function broadcastToDashboard(payload, ownerUserId) {
 
 // 1. ESP32 Robot WebSocket Handler
 robotWss.on("connection", async (ws, req) => {
+  ws.on("error", (err) => {
+    console.error("[WS Robot Socket Error]:", err.message);
+  });
+
   const apiKey = req.headers["x-api-key"];
   const clientId = req.headers["x-device-id"] || "Unknown";
 
@@ -129,13 +139,30 @@ robotWss.on("connection", async (ws, req) => {
       try {
         const raw = JSON.parse(data.toString());
         if (raw.type === "telemetry") {
+          const temperature = Number(raw.temperature);
+          const humidity = Number(raw.humidity);
+          const light = Number(raw.light);
+          const soilMoisture = Number(raw.soilMoisture);
+
+          if (
+            !Number.isFinite(temperature) ||
+            !Number.isFinite(humidity) ||
+            !Number.isFinite(light) ||
+            !Number.isFinite(soilMoisture)
+          ) {
+            return;
+          }
+
+          const rawAdcNum =
+            raw.rawAdc !== undefined && raw.rawAdc !== null ? Number(raw.rawAdc) : null;
+
           const newReading = {
             deviceId: device.id,
-            temperature: Number(raw.temperature),
-            humidity: Number(raw.humidity),
-            light: Number(raw.light),
-            soilMoisture: Number(raw.soilMoisture),
-            rawAdc: raw.rawAdc ? Number(raw.rawAdc) : null,
+            temperature,
+            humidity,
+            light,
+            soilMoisture,
+            rawAdc: Number.isFinite(rawAdcNum) ? rawAdcNum : null,
             createdAt: new Date(),
           };
 
@@ -196,6 +223,14 @@ robotWss.on("connection", async (ws, req) => {
 
 // 2. Web Dashboard WebSocket Handler
 dashboardWss.on("connection", (ws) => {
+  ws.isAlive = true;
+  ws.on("pong", () => {
+    ws.isAlive = true;
+  });
+  ws.on("error", (err) => {
+    console.error("[WS Dashboard Socket Error]:", err.message);
+  });
+
   dashboardClients.add(ws);
   console.log("[WS Dashboard] Web client connected");
 
@@ -204,6 +239,20 @@ dashboardWss.on("connection", (ws) => {
     console.log("[WS Dashboard] Web client disconnected");
   });
 });
+
+// Keep idle dashboard WebSockets alive through Render's proxy
+const dashboardHeartbeat = setInterval(() => {
+  for (const ws of dashboardClients) {
+    if (ws.isAlive === false) {
+      dashboardClients.delete(ws);
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30000);
+dashboardHeartbeat.unref?.();
 
 // REST Middleware & Routes
 const allowedOrigins = new Set([

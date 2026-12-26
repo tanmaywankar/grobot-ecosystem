@@ -44,7 +44,7 @@ export default function SettingsView() {
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col gap-5 select-none pb-12 pt-2 md:pt-4">
+    <div className="h-full overflow-y-auto md:h-auto md:overflow-visible w-full max-w-xl mx-auto flex flex-col gap-5 select-none pb-12 pt-2 md:pt-4">
       <h1 className="text-2xl md:text-3xl font-medium text-text-main tracking-tight">
         Settings
       </h1>
