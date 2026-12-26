@@ -6,6 +6,7 @@ import {
   setStoredActiveDeviceId,
 } from "../lib/devices.js";
 import { buildDashboardTelemetry } from "../lib/telemetry.js";
+import { getPreferences, convertTemp } from "../lib/preferences.js";
 import RadialGaugeCard from "../components/dashboard/RadialGaugeCard.jsx";
 import ProgressBarCard from "../components/dashboard/ProgressBarCard.jsx";
 import AreaChartCard from "../components/dashboard/AreaChartCard.jsx";
@@ -17,8 +18,9 @@ const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 export default function DashboardView() {
   const { devices, liveTelemetryByDevice, isLoading } = useDevices();
   const [searchParams, setSearchParams] = useSearchParams();
+  const prefs = getPreferences();
   const [viewingCachedDeviceId, setViewingCachedDeviceId] = useState(null);
-  const [chartRange, setChartRange] = useState("1w");
+  const [chartRange, setChartRange] = useState(prefs.defaultChartRange);
   const [historyData, setHistoryData] = useState({ logs: [], latest: null });
 
   // 1. Resolve selected device from URL or localStorage fallback
@@ -110,6 +112,17 @@ export default function DashboardView() {
     setSearchParams({ id: firstOnline.id });
   };
 
+  const tempUnit = prefs.tempUnit;
+  const displayUnit = tempUnit === "F" ? "°F" : "°C";
+  const displayTemperature = convertTemp(telemetry.temperature, tempUnit);
+  const displayChartData =
+    tempUnit === "F"
+      ? (telemetry.chartData || []).map((pt) => ({
+          ...pt,
+          temp: convertTemp(pt.temp, "F"),
+        }))
+      : telemetry.chartData;
+
   return (
     <div className="h-full w-full overflow-y-auto md:overflow-visible flex flex-col items-center select-none pt-2 md:pt-4 pb-8">
       {/* If device is offline and user hasn't explicitly requested cached data, show the Material Design Offline view */}
@@ -144,11 +157,11 @@ export default function DashboardView() {
             <div className="flex flex-col gap-5 w-full">
               <RadialGaugeCard
                 title="Current Temperature"
-                value={telemetry.temperature}
-                unit="°C"
+                value={displayTemperature}
+                unit={displayUnit}
                 status={telemetry.temperatureStatus}
-                min={0}
-                max={50}
+                min={tempUnit === "F" ? 32 : 0}
+                max={tempUnit === "F" ? 122 : 50}
               />
 
               <ProgressBarCard
@@ -177,8 +190,8 @@ export default function DashboardView() {
 
               <AreaChartCard
                 title="Temperature Chart"
-                data={telemetry.chartData}
-                unit="°C"
+                data={displayChartData}
+                unit={displayUnit}
                 range={chartRange}
                 onRangeChange={setChartRange}
               />

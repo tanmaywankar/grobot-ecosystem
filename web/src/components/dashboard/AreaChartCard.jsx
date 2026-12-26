@@ -89,8 +89,8 @@ export default function AreaChartCard({
                 fontWeight={300}
                 tickLine={false}
                 axisLine={{ stroke: "#3C423C" }}
-                domain={[0, 70]}
-                ticks={[0, 10, 20, 30, 40, 50, 60, 70]}
+                domain={unit === "°F" ? [30, 140] : [0, 70]}
+                ticks={unit === "°F" ? [30, 50, 70, 90, 110, 130] : [0, 10, 20, 30, 40, 50, 60, 70]}
                 dx={-4}
               />
 
