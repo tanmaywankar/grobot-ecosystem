@@ -70,9 +70,19 @@ router.get("/", authGuard, async (req, res) => {
       },
     });
 
+    const robotClients = req.app.get("robotClients");
+    const syncedDevices = devices.map((device) => {
+      const ws = robotClients?.get(device.id);
+      const isLive = Boolean(ws && ws.readyState === 1);
+      return {
+        ...device,
+        status: isLive ? "ONLINE" : "OFFLINE",
+      };
+    });
+
     return res.status(200).json({
       success: true,
-      devices,
+      devices: syncedDevices,
     });
   } catch (err) {
     console.error("fetch device error", err);

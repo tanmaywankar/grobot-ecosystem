@@ -267,6 +267,15 @@ async function gracefulShutdown(signal) {
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
   console.log(`HTTP and native WebSockets running on port: ${PORT}`);
+  try {
+    // Clear any stale ONLINE statuses left over from a prior server restart/sleep
+    await prisma.device.updateMany({
+      where: { status: "ONLINE" },
+      data: { status: "OFFLINE" },
+    });
+  } catch (err) {
+    console.error("[Startup Status Reset Error]:", err.message);
+  }
 });
