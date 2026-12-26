@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useSession } from "./lib/auth-client.js";
 import { DevicesProvider } from "./context/DevicesContext.jsx";
@@ -13,11 +14,25 @@ import PrivacyView from "./views/privacyView.jsx";
 
 function ProtectedRoute({ children }) {
   const { data: session, isPending } = useSession();
+  const [showWakeHint, setShowWakeHint] = useState(false);
+
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = setTimeout(() => setShowWakeHint(true), 3500);
+    return () => clearTimeout(timer);
+  }, [isPending]);
 
   if (isPending) {
     return (
-      <div className="min-h-screen w-full bg-canvas flex items-center justify-center text-text-muted text-xl md:text-2xl font-medium px-4 text-center">
-        <div className="animate-pulse">Loading Grobot...</div>
+      <div className="min-h-screen w-full bg-canvas flex flex-col items-center justify-center gap-2 text-text-muted px-4 text-center">
+        <div className="text-xl md:text-2xl font-medium animate-pulse">
+          Loading Grobot...
+        </div>
+        {showWakeHint && (
+          <p className="text-xs sm:text-sm font-light text-text-muted/80">
+            Waking up server, this may take up to 30 seconds...
+          </p>
+        )}
       </div>
     );
   }

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authClient } from "../lib/auth-client.js";
+import { wakeServer, ensureServerReady } from "../lib/serverWake.js";
 import ServerOfflineModal from "../components/ServerOfflineModal.jsx";
 import grobotImage from "../assets/GrobotLoginImage.webp";
 
@@ -20,82 +21,92 @@ export default function LoginView() {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [wakingMessage, setWakingMessage] = useState("");
   const [isServerOffline, setIsServerOffline] = useState(false);
+
+  useEffect(() => {
+    wakeServer();
+  }, []);
+
+  const attemptWithWake = async (actionFn, fallbackMsg) => {
+    setIsLoading(true);
+    setErrorMessage("");
+    setWakingMessage("");
+
+    const runOnce = async () => {
+      const res = await actionFn();
+      if (res?.error && isNetworkFailure(res.error)) {
+        throw res.error;
+      }
+      return res;
+    };
+
+    try {
+      const res = await runOnce();
+      if (res?.error) {
+        setErrorMessage(res.error.message || fallbackMsg);
+        setIsLoading(false);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      if (!isNetworkFailure(err)) {
+        setErrorMessage(err?.message || fallbackMsg);
+        setIsLoading(false);
+        return false;
+      }
+
+      setWakingMessage("Waking up Grobot server, please wait...");
+      const ready = await ensureServerReady({
+        onWaking: () => setWakingMessage("Waking up Grobot server, please wait..."),
+      });
+
+      if (!ready) {
+        setWakingMessage("");
+        setIsLoading(false);
+        setIsServerOffline(true);
+        return false;
+      }
+
+      try {
+        const retryRes = await runOnce();
+        setWakingMessage("");
+        if (retryRes?.error) {
+          setErrorMessage(retryRes.error.message || fallbackMsg);
+          setIsLoading(false);
+          return false;
+        }
+        return true;
+      } catch {
+        setWakingMessage("");
+        setIsLoading(false);
+        setIsServerOffline(true);
+        return false;
+      }
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
-    setErrorMessage("");
-
-    try {
-      const { error } = await authClient.signIn.email({
-        email,
-        password,
-        dontRememberMe: !rememberMe,
-      });
-
-      if (error) {
-        if (isNetworkFailure(error)) {
-          setIsServerOffline(true);
-        } else {
-          setErrorMessage(error.message || "Invalid email or password.");
-        }
-        setIsLoading(false);
-      } else {
-        navigate("/devices");
-      }
-    } catch (err) {
-      setIsLoading(false);
-      if (isNetworkFailure(err)) {
-        setIsServerOffline(true);
-      } else {
-        setErrorMessage(err?.message || "Something went wrong. Please try again.");
-      }
-    }
+    const ok = await attemptWithWake(
+      () => authClient.signIn.email({ email, password, dontRememberMe: !rememberMe }),
+      "Invalid email or password."
+    );
+    if (ok) navigate("/devices");
   };
 
   const handleGitHubLogin = async () => {
-    setIsLoading(true);
-    setErrorMessage("");
-    try {
-      const { error } = await authClient.signIn.social({
-        provider: "github",
-        callbackURL: `${window.location.origin}/devices`,
-      });
-      if (error) {
-        setIsLoading(false);
-        if (isNetworkFailure(error)) {
-          setIsServerOffline(true);
-        } else {
-          setErrorMessage(error.message || "GitHub sign-in failed.");
-        }
-      }
-    } catch {
-      setIsLoading(false);
-      setIsServerOffline(true);
-    }
+    await attemptWithWake(
+      () => authClient.signIn.social({ provider: "github", callbackURL: `${window.location.origin}/devices` }),
+      "GitHub sign-in failed."
+    );
   };
 
   const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    setErrorMessage("");
-    try {
-      const { error } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/devices`,
-      });
-      if (error) {
-        setIsLoading(false);
-        if (isNetworkFailure(error)) {
-          setIsServerOffline(true);
-        } else {
-          setErrorMessage(error.message || "Google sign-in failed.");
-        }
-      }
-    } catch {
-      setIsLoading(false);
-      setIsServerOffline(true);
-    }
+    await attemptWithWake(
+      () => authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/devices` }),
+      "Google sign-in failed."
+    );
   };
 
   return (
@@ -140,6 +151,13 @@ export default function LoginView() {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {/* Waking Server Notice */}
+              {wakingMessage && (
+                <div className="bg-track text-mint text-xs sm:text-sm rounded-xl px-3.5 py-2.5 animate-pulse">
+                  {wakingMessage}
+                </div>
+              )}
+
               {/* Error Alert */}
               {errorMessage && (
                 <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs sm:text-sm rounded-xl px-3.5 py-2.5">
