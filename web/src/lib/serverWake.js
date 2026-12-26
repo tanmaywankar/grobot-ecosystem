@@ -23,8 +23,8 @@ export function wakeServer() {
  */
 export async function ensureServerReady({
   onWaking,
-  maxAttempts = 3,
-  delayMs = 4000,
+  maxAttempts = 8,
+  delayMs = 5000,
 } = {}) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();

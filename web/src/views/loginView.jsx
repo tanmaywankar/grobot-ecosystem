@@ -89,7 +89,7 @@ export default function LoginView() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const ok = await attemptWithWake(
-      () => authClient.signIn.email({ email, password, dontRememberMe: !rememberMe }),
+      () => authClient.signIn.email({ email, password, rememberMe }),
       "Invalid email or password."
     );
     if (ok) navigate("/devices");

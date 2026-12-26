@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useSession } from "./lib/auth-client.js";
+import { ensureServerReady } from "./lib/serverWake.js";
 import { DevicesProvider } from "./context/DevicesContext.jsx";
 import RootLayout from "./layouts/rootLayout.jsx";
 import DevicesView from "./views/devicesView.jsx";
@@ -13,26 +14,78 @@ import NotFoundView from "./views/notFoundView.jsx";
 import PrivacyView from "./views/privacyView.jsx";
 
 function ProtectedRoute({ children }) {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, error, refetch } = useSession();
   const [showWakeHint, setShowWakeHint] = useState(false);
+  const [retryingWake, setRetryingWake] = useState(false);
+  const [wakeFailed, setWakeFailed] = useState(false);
 
   useEffect(() => {
-    if (!isPending) return;
+    if (!isPending && !retryingWake) return;
     const timer = setTimeout(() => setShowWakeHint(true), 3500);
     return () => clearTimeout(timer);
-  }, [isPending]);
+  }, [isPending, retryingWake]);
 
-  if (isPending) {
+  useEffect(() => {
+    if (isPending || session || !error) return;
+    let cancelled = false;
+    const wakeAndRetry = async () => {
+      setRetryingWake(true);
+      setWakeFailed(false);
+      const ready = await ensureServerReady();
+      if (cancelled) return;
+      if (ready) {
+        await refetch();
+      } else {
+        setWakeFailed(true);
+      }
+      if (!cancelled) setRetryingWake(false);
+    };
+    wakeAndRetry();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPending, session, error, refetch]);
+
+  if (isPending || retryingWake) {
     return (
       <div className="min-h-screen w-full bg-canvas flex flex-col items-center justify-center gap-2 text-text-muted px-4 text-center">
         <div className="text-xl md:text-2xl font-medium animate-pulse">
           Loading Grobot...
         </div>
-        {showWakeHint && (
+        {(showWakeHint || retryingWake) && (
           <p className="text-xs sm:text-sm font-light text-text-muted/80">
             Waking up server, this may take up to 30 seconds...
           </p>
         )}
+      </div>
+    );
+  }
+
+  if (error && !session && wakeFailed) {
+    return (
+      <div className="min-h-screen w-full bg-canvas flex flex-col items-center justify-center gap-4 text-text-main px-4 text-center">
+        <div className="text-xl font-medium">Server is taking longer than expected</div>
+        <p className="text-sm font-light text-text-muted max-w-md">
+          Could not reach the Grobot server right now. Please try again in a few seconds.
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setWakeFailed(false);
+              refetch();
+            }}
+            className="py-2.5 px-6 rounded-full bg-mint text-[#181A19] font-medium text-sm hover:brightness-105 cursor-pointer"
+          >
+            Retry
+          </button>
+          <Link
+            to="/login"
+            className="py-2.5 px-6 rounded-full bg-[#242724] text-text-main font-medium text-sm hover:bg-[#2B2F2B]"
+          >
+            Sign in
+          </Link>
+        </div>
       </div>
     );
   }
